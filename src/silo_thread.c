@@ -101,6 +101,8 @@ int sat_start_thread(lua_State *L)
 
     if (f->thread_state == SILO_THREAD_DEAD) { return luaL_error(L, "satellite thread has crashed; call :reset_thread() first"); }
 
+    satellite_room(L, f, 1);
+
     code = luaL_checkstring(L, 2);
 
     mode = luaL_optstring(L, 3, "string");

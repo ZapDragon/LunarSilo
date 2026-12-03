@@ -11,6 +11,42 @@
 
 <!-- I-006 to I-011 and I-013 were found 2026-11-14/15 and not re-tested when filed. -->
 
+## I-017 · 2026-12-03T03:29:42-08:00 · [OPEN] Errors in `__close` still end the process
+
+**Description:** If a value marked with `toclose()` (Lua 5.4+) fails while it is closed by `pop()` or `settop()`, Lua ends the process. Found by reading the code, not tested.
+**Cause:** Those functions run `__close` outside a protected call.
+**Suggested Solution:** Run the close inside the satellite, protected, or remove `toclose` and `closeslot`.
+**Applied Solution:** _(open)_
+
+---
+
+## I-016 · 2026-12-03T03:29:42-08:00 · [RESOLVED] `pulltable()` never finishes on tables that contain themselves
+
+**Description:** Pulling `_G`, or any table that loops back on itself, kept copying until the 50-level limit, which takes practically forever.
+**Cause:** Every reference was copied again.
+**Suggested Solution:** Copy each table once.
+**Applied Solution:** C-016.
+
+---
+
+## I-015 · 2026-12-03T03:29:42-08:00 · [RESOLVED] Lua errors inside a satellite could end the whole process
+
+**Description:** For example `getfield` on `nil`, or `call()` of a function that fails.
+**Cause:** These ran outside a protected call, and Lua ends the process when nothing catches an error.
+**Suggested Solution:** Run them protected and raise the error in the calling state.
+**Applied Solution:** C-016.
+
+---
+
+## I-014 · 2026-12-03T03:29:42-08:00 · [RESOLVED] Stack functions could damage memory or crash the process
+
+**Description:** `pop()` on an empty stack, invalid positions, and pushing about 1000 values in a loop wrote outside the stack. On Lua 5.1 it often went unnoticed at first.
+**Cause:** Positions and counts were passed to the Lua C API unchecked, and no room was made before pushing.
+**Suggested Solution:** Check them in one place.
+**Applied Solution:** C-016.
+
+---
+
 ## I-013 · 2026-12-02T21:56:19-08:00 · [RESOLVED] `.gitignore` and line endings are not ready for a commit
 
 **Description:** `build/`, `.xmake/` and `luaSrc/` are not ignored. Tracked files show as modified only because of CRLF line endings.

@@ -12,6 +12,8 @@ int sat_push(lua_State *L)
     
     int i;
     
+    satellite_room(L, f, nargs);
+    
     for (i = 2; i <= nargs; i++)
     {
         int tp = lua_type(L, i);
@@ -50,7 +52,7 @@ int sat_pull(lua_State *L)
 {
     Satellite *f = satellite_check(L, 1);
     
-    int idx = (int)luaL_checkinteger(L, 2);
+    int idx = satellite_index(L, f, 2);
     
     int tp = lua_type(f->L, idx);
     
@@ -89,8 +91,6 @@ int sat_pullpop(lua_State *L)
 {
     Satellite *f = satellite_check(L, 1);
     
-    int idx = (int)luaL_optinteger(L, 2, -1);
-    
     int absidx;
     
     int tp;
@@ -102,7 +102,7 @@ int sat_pullpop(lua_State *L)
         return 1;
     }
 
-    absidx = lua_absindex(f->L, idx);
+    absidx = lua_isnoneornil(L, 2) ? lua_gettop(f->L) : satellite_index(L, f, 2);
     
     tp = lua_type(f->L, absidx);
     
@@ -133,7 +133,7 @@ int sat_pullpop(lua_State *L)
         }
         default: { lua_pushfstring(L, "<%s: %p>", lua_typename(f->L, tp), lua_topointer(f->L, absidx)); break; }
     }
-    if (tp != LUA_TNONE) { lua_remove(f->L, absidx); }
+    if (tp != LUA_TNONE && absidx > 0) { lua_remove(f->L, absidx); }
     
     return 1;
 }
@@ -142,14 +142,18 @@ int sat_pulltable(lua_State *L)
 {
     Satellite *f = satellite_check(L, 1);
     
-    int idx = (int)luaL_checkinteger(L, 2);
+    int idx = satellite_index(L, f, 2);
     
     if (!lua_istable(f->L, idx)) { return luaL_error(L, "satellite:pulltable() expected table at index %d, got %s", idx, lua_typename(f->L, lua_type(f->L, idx))); }
     
     // Room for nested tables, which are copied recursively
     if (!lua_checkstack(f->L, SILO_MAX_TABLE_DEPTH * 3 + 10) || !lua_checkstack(L, SILO_MAX_TABLE_DEPTH * 3 + 10)) { return luaL_error(L, "satellite:pulltable() stack overflow"); }
 
-    silo_pull_value(L, f->L, idx, 0);
+    lua_newtable(L);
+
+    silo_pull_value(L, f->L, idx, 0, lua_gettop(L));
+
+    lua_remove(L, -2);
     
     return 1;
 }
@@ -163,6 +167,8 @@ int sat_xmove(lua_State *L)
     int n;
     
     int top;
+    
+    int seen;
     
     int i;
     
@@ -193,7 +199,13 @@ int sat_xmove(lua_State *L)
     // Room for nested tables, which are copied recursively
     if (!lua_checkstack(f1->L, SILO_MAX_TABLE_DEPTH * 3 + 10) || !lua_checkstack(f2->L, n + SILO_MAX_TABLE_DEPTH * 3 + 10)) { return luaL_error(L, "satellite:xmove() stack overflow"); }
     
-    for (i = top - n + 1; i <= top; i++) { silo_pull_value(f2->L, f1->L, i, 0); }
+    lua_newtable(f2->L);
+
+    seen = lua_gettop(f2->L);
+
+    for (i = top - n + 1; i <= top; i++) { silo_pull_value(f2->L, f1->L, i, 0, seen); }
+
+    lua_remove(f2->L, seen);
     
     lua_pop(f1->L, n);
     
@@ -204,12 +216,18 @@ int sat_newuserdata(lua_State *L)
 {
     Satellite *f = satellite_check(L, 1);
     
-    size_t sz = (size_t)luaL_checkinteger(L, 2);
+    lua_Integer sz = luaL_checkinteger(L, 2);
+    
+    lua_Integer nuv = luaL_optinteger(L, 3, 1);
+    
+    if (sz < 0 || sz > 0x7FFFFFFF || nuv < 0 || nuv > 1000) { return luaL_error(L, "invalid userdata size"); }
+    
+    satellite_room(L, f, 1);
     
 #ifdef SILO_HAS_USERDATAUV
-    lua_newuserdatauv(f->L, sz, (int)luaL_optinteger(L, 3, 1));
+    lua_newuserdatauv(f->L, (size_t)sz, (int)nuv);
 #else
-    (void)lua_newuserdata(f->L, sz);
+    (void)lua_newuserdata(f->L, (size_t)sz);
 #endif
 
     return 0;

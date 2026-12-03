@@ -348,6 +348,9 @@ static Satellite *satellite_check(lua_State *L, int arg)
 
     if (f->thread_state == SILO_THREAD_DEAD) { luaL_error(L, "satellite thread has crashed; call :reset_thread() or :close()"); }
 
+    // Headroom for what the functions push themselves
+    lua_checkstack(f->L, LUA_MINSTACK);
+
     return f;
 }
 
@@ -365,6 +368,103 @@ static Satellite *satellite_check_alive(lua_State *L, int arg)
     if (f->closed) { luaL_error(L, "attempt to use a closed satellite"); }
 
     return f;
+}
+
+// =========================================================
+// Stack safety
+//
+// The Lua C API trusts its caller: a bad index or count reads and writes memory outside the stack. Every function that
+// takes one from Lua code gets it through these helpers, which turn mistakes into normal errors in the calling state.
+// =========================================================
+
+// Pseudo-indices that work at the base level of a satellite
+static inline int satellite_is_pseudo(lua_Integer idx)
+{
+#if defined(LUA_GLOBALSINDEX)
+    if (idx == LUA_GLOBALSINDEX) { return 1; }
+#endif
+
+    return idx == LUA_REGISTRYINDEX;
+}
+
+// Makes room for n more values, plus some for internal use.
+static inline void satellite_room(lua_State *L, Satellite *f, int n)
+{
+    if (n < 0 || n > 1000000 || !lua_checkstack(f->L, n + LUA_MINSTACK)) { luaL_error(L, "satellite stack is full (%d values); clear it with settop(0) or pop()", lua_gettop(f->L)); }
+}
+
+// Errors unless the stack holds at least n values. Wider than int, so that "arguments + 1" cannot overflow.
+static inline void satellite_need(lua_State *L, Satellite *f, long long n)
+{
+    int top = lua_gettop(f->L);
+
+    if (n < 0 || top < n) { luaL_error(L, "not enough values on the satellite stack (need %d, have %d)", (int)n, top); }
+}
+
+// Index argument for reading. A position that doesn't exist reads as 'none'.
+static inline int satellite_index(lua_State *L, Satellite *f, int arg)
+{
+    lua_Integer idx = luaL_checkinteger(L, arg);
+
+    int top = lua_gettop(f->L);
+
+    if (satellite_is_pseudo(idx)) { return (int)idx; }
+
+    if (idx > 0 && idx <= top) { return (int)idx; }
+
+    if (idx < 0 && idx >= -(lua_Integer)top) { return top + 1 + (int)idx; }
+
+    return top + 1;
+}
+
+// Index argument that must be an existing stack position. Returns it as a positive index.
+static inline int satellite_slot(lua_State *L, Satellite *f, int arg)
+{
+    int idx = satellite_index(L, f, arg);
+
+    if (idx < 1 || idx > lua_gettop(f->L)) { return luaL_error(L, "invalid satellite stack index (stack has %d values)", lua_gettop(f->L)); }
+
+    return idx;
+}
+
+// Index argument that must hold a value: a stack position or a pseudo-index.
+static inline int satellite_value(lua_State *L, Satellite *f, int arg)
+{
+    int idx = satellite_index(L, f, arg);
+
+    if (idx > lua_gettop(f->L)) { return luaL_error(L, "invalid satellite stack index (stack has %d values)", lua_gettop(f->L)); }
+
+    return idx;
+}
+
+// Same, and it must be a table.
+static inline int satellite_table(lua_State *L, Satellite *f, int arg)
+{
+    int idx = satellite_value(L, f, arg);
+
+    if (!lua_istable(f->L, idx)) { return luaL_error(L, "table expected in satellite, got %s", luaL_typename(f->L, idx)); }
+
+    return idx;
+}
+
+// Calls a function in the satellite. An error there is removed from its stack and raised in the calling state instead:
+// outside of a protected call, it would end the whole process.
+static inline void satellite_pcall(lua_State *L, Satellite *f, int nargs, int nresults)
+{
+    if (lua_pcall(f->L, nargs, nresults, 0) != 0)
+    {
+        size_t len;
+
+        const char *err = lua_tolstring(f->L, -1, &len);
+
+        if (err) { lua_pushlstring(L, err, len); }
+
+        else { lua_pushfstring(L, "(error object is a %s value)", luaL_typename(f->L, -1)); }
+
+        lua_pop(f->L, 1);
+
+        lua_error(L);
+    }
 }
 
 // =========================================================
@@ -478,7 +578,10 @@ static void silo_install_kill_hook(Satellite *f)
 }
 
 // Recursive value transfer from child to host (used by pull, pulltable)
-static void silo_pull_value(lua_State *L, lua_State *child, int idx, int depth)
+//
+// seen: index of a table in L that maps tables already copied to their copies. Each is copied once, so tables that
+// contain themselves (like _G) or appear several times keep their shape.
+static void silo_pull_value(lua_State *L, lua_State *child, int idx, int depth, int seen)
 {
     int tp = lua_type(child, idx);
 
@@ -514,6 +617,14 @@ static void silo_pull_value(lua_State *L, lua_State *child, int idx, int depth)
         {
             int absidx;
 
+            lua_pushlightuserdata(L, (void *)lua_topointer(child, idx));
+
+            lua_rawget(L, seen);
+
+            if (!lua_isnil(L, -1)) { break; }
+
+            lua_pop(L, 1);
+
             if (depth >= SILO_MAX_TABLE_DEPTH)
             {
                 lua_pushstring(L, "<table: max depth exceeded>");
@@ -525,13 +636,19 @@ static void silo_pull_value(lua_State *L, lua_State *child, int idx, int depth)
 
             lua_newtable(L);
 
+            lua_pushlightuserdata(L, (void *)lua_topointer(child, absidx));
+
+            lua_pushvalue(L, -2);
+
+            lua_rawset(L, seen);
+
             lua_pushnil(child);
 
             while (lua_next(child, absidx) != 0)
             {
-                silo_pull_value(L, child, -2, depth + 1);
+                silo_pull_value(L, child, -2, depth + 1, seen);
 
-                silo_pull_value(L, child, -1, depth + 1);
+                silo_pull_value(L, child, -1, depth + 1, seen);
 
                 lua_rawset(L, -3);
 

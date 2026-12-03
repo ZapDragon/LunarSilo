@@ -17,6 +17,7 @@
 
 <!-- One line per change, newest first: C-id · timestamp · short title. -->
 
+- [C-016](#c-016) · 2026-12-03T03:29:42-08:00 · Stack mistakes raise errors instead of damaging memory (I-014)
 - [C-015](#c-015) · 2026-12-03T01:06:31-08:00 · Renamed `factory` to `lunarsilo`
 - [C-014](#c-014) · 2026-12-02T22:05:04-08:00 · Current source, tests and build files committed (I-013)
 - [C-013](#c-013) · 2026-12-02T21:56:19-08:00 · Project docs completed
@@ -38,6 +39,17 @@
 
 <!-- Full story per change, newest first. Each anchored by its C-id. May cite the
      T-/I-ids it completed or resolved. -->
+
+### <a id="c-016"></a>C-016 · 2026-12-03T03:29:42-08:00
+Stack mistakes raise normal errors instead of damaging memory. (resolves I-014, I-015 and I-016)
+- Every stack position and count is checked, and room is made before pushing. Reading a position that doesn't exist
+  still gives `nil`.
+- An error inside a satellite is raised in the calling state. `call()` and `getfield()` used to end the process.
+- `pulltable()` and `xmove()` copy each table once, so loops and shared tables are kept.
+- `call()` and `pcall()` accept at most 250 results.
+
+Verified: 236 tests on Lua 5.1.5, 5.2.4, 5.3.6, 5.4.8 and 5.5.1 (Windows x86_64), and over 200,000 random method calls
+on 5.1.5 and 5.4.8 under AddressSanitizer (Debian 13).
 
 ### <a id="c-015"></a>C-015 · 2026-12-03T01:06:31-08:00
 Renamed `factory` to `lunarsilo`: the module, its global, the library file, source files and C names. A `factory` object

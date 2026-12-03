@@ -40,6 +40,7 @@ print(string.format("  Platform: %s", jit and jit.os or (package.config:sub(1,1)
 local suites = {
     "test_core",
     "test_transfer",
+    "test_stack",
     "test_threading",
     "test_io",
     "test_isolation",
