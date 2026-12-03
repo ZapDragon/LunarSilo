@@ -25,7 +25,7 @@ gui:launch([[
     local window = Gtk.Window { title = "Mandelbrot", resizable = false, window_position = "CENTER", area }
 
     function area:on_button_press_event(event)
-        local click = event.button
+        local click = type(event.button) == "number" and event or event.button
         satcom.send({x = click.x, y = click.y, zoom = click.button == 1 and 0.4 or 2.5})
         return true
     end
