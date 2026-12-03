@@ -82,7 +82,7 @@ do
 
     local names, count = listed(s), 0
     for _ in pairs(names) do count = count + 1 end
-    H.ok("short list", count == 21, count)
+    H.ok("short list", count == 23, count)
     H.ok("everyday names are listed", names.launch and names.set and names.lua_api)
     H.ok("old and C API names are not listed", not names.start_thread and not names.gettop and not names.close)
 

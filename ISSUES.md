@@ -128,12 +128,12 @@
 
 ---
 
-## I-004 · 2026-12-02T21:56:19-08:00 · [OPEN] Thread flags are read without a lock
+## I-004 · 2026-12-02T21:56:19-08:00 · [RESOLVED] Thread flags are read without a lock
 
 **Description:** ThreadSanitizer reports data races on `thread_state` and `kill_flag` when a state is closed while its thread runs. No crash was seen; closing waits for the thread first.
 **Cause:** `factory_check`, `f_close` and the kill hook read them without taking `mutex`.
 **Suggested Solution:** Use the mutex or atomic variables.
-**Applied Solution:** _(open)_
+**Applied Solution:** C-018.
 
 ---
 

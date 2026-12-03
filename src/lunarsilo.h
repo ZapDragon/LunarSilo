@@ -317,6 +317,33 @@ extern const char silo_marker;
 
 typedef struct Satellite Satellite;
 
+// Flags that are read and written by different threads. Acquire/release also makes everything the other thread wrote
+// before it changed the flag visible.
+#if defined(__GNUC__)
+#define silo_load(p)     __atomic_load_n((p), __ATOMIC_ACQUIRE)
+#define silo_store(p, v) __atomic_store_n((p), (v), __ATOMIC_RELEASE)
+#else
+#define silo_load(p)     ((int)InterlockedCompareExchange((volatile LONG *)(p), 0, 0))
+#define silo_store(p, v) ((void)InterlockedExchange((volatile LONG *)(p), (v)))
+#endif
+
+// Queue of messages between Lua states, see silo_comms.c
+typedef struct SiloMessage SiloMessage;
+
+typedef struct
+{
+#ifdef SILO_WINDOWS
+    SRWLOCK lock;
+    CONDITION_VARIABLE cond;
+#else
+    pthread_mutex_t lock;
+    pthread_cond_t cond;
+#endif
+    SiloMessage *head;
+    SiloMessage *tail;
+    int count;
+} SiloChannel;
+
 struct Satellite
 {
     lua_State *L;             // the child state
@@ -332,7 +359,11 @@ struct Satellite
     char *thread_code;        // code to execute (strdup'd)
     int thread_is_file;       // 1 = dofile, 0 = dostring
     int thread_exit_status;   // lua status from the thread's execution
-    volatile int kill_flag;   // set to 1 to kill thread via debug hook
+    int kill_flag;            // set to 1 to kill thread via debug hook
+
+    // Messages
+    SiloChannel inbox;        // main state -> satellite
+    SiloChannel outbox;       // satellite -> main state
 
     // Error log
     SatelliteErrorLog errors;
@@ -381,9 +412,9 @@ static Satellite *satellite_check(lua_State *L, int arg)
 
     if (f->closed) { luaL_error(L, "attempt to use a closed satellite"); }
 
-    if (f->thread_state == SILO_THREAD_RUNNING) { luaL_error(L, "cannot access satellite while thread is running"); }
+    if (silo_load(&f->thread_state) == SILO_THREAD_RUNNING) { luaL_error(L, "cannot access satellite while thread is running"); }
 
-    if (f->thread_state == SILO_THREAD_DEAD) { luaL_error(L, "satellite thread has crashed; call :reset() or :retire()"); }
+    if (silo_load(&f->thread_state) == SILO_THREAD_DEAD) { luaL_error(L, "satellite thread has crashed; call :reset() or :retire()"); }
 
     // Headroom for what the functions push themselves
     lua_checkstack(f->L, LUA_MINSTACK);
@@ -590,7 +621,7 @@ static void silo_kill_hook(lua_State *L, lua_Debug *ar)
 
     lua_pop(L, 1);
 
-    if (f && f->kill_flag)
+    if (f && silo_load(&f->kill_flag))
     {
         lua_sethook(L, NULL, 0, 0);
 
@@ -933,6 +964,15 @@ int sat_retire(lua_State *L);
 int sat_set(lua_State *L);
 int sat_get(lua_State *L);
 void satellite_show_api(lua_State *L, int arg, int show);
+
+// silo_comms.c
+int sat_send(lua_State *L);
+int sat_receive(lua_State *L);
+int silo_channel_open(lua_State *L);
+void silo_channel_init(SiloChannel *c);
+void silo_channel_free(SiloChannel *c);
+void silo_channel_wake(SiloChannel *c);
+void silo_install_satcom(Satellite *f);
 int sat__gc(lua_State *L);
 int sat__tostring(lua_State *L);
 int sat_registryindex(lua_State *L);

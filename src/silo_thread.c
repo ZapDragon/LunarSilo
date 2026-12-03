@@ -70,9 +70,12 @@ static SILO_THREAD_RETURN silo_thread_worker(void *arg)
 
     f->thread_exit_status = status;
 
-    f->thread_state = (status != 0) ? SILO_THREAD_DEAD : SILO_THREAD_IDLE;
+    silo_store(&f->thread_state, (status != 0) ? SILO_THREAD_DEAD : SILO_THREAD_IDLE);
 
     silo_mutex_unlock(&f->mutex);
+
+    // Nothing more will be sent
+    silo_channel_wake(&f->outbox);
 
     free(f->thread_code);
 
@@ -97,9 +100,9 @@ int sat_start_thread(lua_State *L)
 
     int rc;
 
-    if (f->thread_state == SILO_THREAD_RUNNING) { return luaL_error(L, "satellite thread is already running"); }
+    if (silo_load(&f->thread_state) == SILO_THREAD_RUNNING) { return luaL_error(L, "satellite thread is already running"); }
 
-    if (f->thread_state == SILO_THREAD_DEAD) { return luaL_error(L, "satellite thread has crashed; call :reset() first"); }
+    if (silo_load(&f->thread_state) == SILO_THREAD_DEAD) { return luaL_error(L, "satellite thread has crashed; call :reset() first"); }
 
     satellite_room(L, f, 1);
 
@@ -127,7 +130,7 @@ int sat_start_thread(lua_State *L)
 
     f->thread_is_file = is_file;
     f->thread_exit_status = 0;
-    f->kill_flag = 0;
+    silo_store(&f->kill_flag, 0);
 
     // Install the kill hook (also stores Satellite* in child registry)
     silo_install_kill_hook(f);
@@ -138,7 +141,7 @@ int sat_start_thread(lua_State *L)
     // Set running state
     silo_mutex_lock(&f->mutex);
 
-    f->thread_state = SILO_THREAD_RUNNING;
+    silo_store(&f->thread_state, SILO_THREAD_RUNNING);
 
     silo_mutex_unlock(&f->mutex);
 
@@ -153,7 +156,7 @@ int sat_start_thread(lua_State *L)
     {
         silo_mutex_lock(&f->mutex);
 
-        f->thread_state = SILO_THREAD_IDLE;
+        silo_store(&f->thread_state, SILO_THREAD_IDLE);
 
         silo_mutex_unlock(&f->mutex);
 
@@ -203,9 +206,9 @@ int sat_reset_thread(lua_State *L)
 {
     Satellite *f = satellite_check_alive(L, 1);
 
-    if (f->thread_state == SILO_THREAD_RUNNING) { return luaL_error(L, "cannot reset while thread is running"); }
+    if (silo_load(&f->thread_state) == SILO_THREAD_RUNNING) { return luaL_error(L, "cannot reset while thread is running"); }
 
-    if (f->thread_state == SILO_THREAD_DEAD)
+    if (silo_load(&f->thread_state) == SILO_THREAD_DEAD)
     {
         if (f->thread_created)
         {
@@ -221,7 +224,7 @@ int sat_reset_thread(lua_State *L)
     // Transition to idle
     silo_mutex_lock(&f->mutex);
 
-    f->thread_state = SILO_THREAD_IDLE;
+    silo_store(&f->thread_state, SILO_THREAD_IDLE);
 
     silo_mutex_unlock(&f->mutex);
 
@@ -240,7 +243,7 @@ int sat_thread_status(lua_State *L)
 
     silo_mutex_lock(&f->mutex);
 
-    state = f->thread_state;
+    state = silo_load(&f->thread_state);
 
     silo_mutex_unlock(&f->mutex);
 

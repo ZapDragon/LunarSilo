@@ -183,7 +183,7 @@ int sat_retire(lua_State *L)
 
     silo_mutex_lock(&f->mutex);
 
-    running = (f->thread_state == SILO_THREAD_RUNNING);
+    running = (silo_load(&f->thread_state) == SILO_THREAD_RUNNING);
 
     silo_mutex_unlock(&f->mutex);
 

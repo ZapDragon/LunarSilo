@@ -42,6 +42,7 @@ local suites = {
     "test_transfer",
     "test_stack",
     "test_api",
+    "test_comms",
     "test_threading",
     "test_io",
     "test_isolation",

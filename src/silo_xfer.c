@@ -174,9 +174,9 @@ int sat_xmove(lua_State *L)
     
     if (f2->closed) { luaL_error(L, "attempt to xmove to a closed satellite"); }
     
-    if (f2->thread_state == SILO_THREAD_RUNNING) { luaL_error(L, "cannot xmove to a satellite with a running thread"); }
+    if (silo_load(&f2->thread_state) == SILO_THREAD_RUNNING) { luaL_error(L, "cannot xmove to a satellite with a running thread"); }
     
-    if (f2->thread_state == SILO_THREAD_DEAD) { luaL_error(L, "cannot xmove to a satellite with a dead thread"); }
+    if (silo_load(&f2->thread_state) == SILO_THREAD_DEAD) { luaL_error(L, "cannot xmove to a satellite with a dead thread"); }
     
     n = (int)luaL_checkinteger(L, 3);
     

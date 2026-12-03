@@ -17,6 +17,7 @@
 
 <!-- One line per change, newest first: C-id · timestamp · short title. -->
 
+- [C-018](#c-018) · 2026-12-03T06:19:25-08:00 · Messages between running satellites (B-001)
 - [C-017](#c-017) · 2026-12-03T03:45:31-08:00 · Short method list, `set`/`get`, and `sat.lua_api`
 - [C-016](#c-016) · 2026-12-03T03:29:42-08:00 · Stack mistakes raise errors instead of damaging memory (I-014)
 - [C-015](#c-015) · 2026-12-03T01:06:31-08:00 · Renamed `factory` to `lunarsilo`
@@ -40,6 +41,18 @@
 
 <!-- Full story per change, newest first. Each anchored by its C-id. May cite the
      T-/I-ids it completed or resolved. -->
+
+### <a id="c-018"></a>C-018 · 2026-12-03T06:19:25-08:00
+Running satellites can exchange messages. Implements ROADMAP B-001. (resolves I-004)
+- `sat:send(...)` and `sat:receive(seconds)` in the main state, `satcom.send` and `satcom.receive` inside the satellite.
+- `silo.channel(name)` / `satcom.channel(name)`: queues that every state in the process can use.
+- Messages are copied through plain memory, so no Lua value is ever touched by two threads.
+- `detonate()` also ends a satellite that is waiting for a message.
+- Thread flags are read and written with atomic operations.
+- `examples/gtk_workers.lua`: a GTK window and a pool of workers.
+
+Verified: 290 tests on Lua 5.1.5, 5.2.4, 5.3.6, 5.4.8 and 5.5.1 (Windows x86_64). On 5.1.5 and 5.4.8 (Debian 13),
+ThreadSanitizer and AddressSanitizer report nothing.
 
 ### <a id="c-017"></a>C-017 · 2026-12-03T03:45:31-08:00
 Satellites list about 20 everyday methods instead of 120.

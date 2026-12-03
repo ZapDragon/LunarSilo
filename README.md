@@ -14,6 +14,7 @@ States never share Lua values: data is copied between them. Anything that belong
 ## Features
 - One OS thread per satellite: launch, join, reset, query status
 - Copy values in and out with `set` and `get`, tables included
+- Messages between running satellites, and queues shared by all of them
 - Nearly all of the Lua C API, as `sat.lua_api`
 - Captured output and error logs per satellite
 - Choose which standard libraries a satellite gets
@@ -62,6 +63,7 @@ sat:retire()
 | `dostring(code)`, `dofile(file)` | run code now, in the calling thread |
 | `launch(code)`, `launch(file, "file")` | run code on the satellite's own thread |
 | `join()`, `status()`, `exit_status()`, `reset()` | wait for, check, or recover the thread |
+| `send(...)`, `receive(seconds)` | messages to and from a running satellite |
 | `retire()` | close a satellite that isn't running |
 | `detonate()` | stop its thread if needed, then close it |
 | `errors()`, `error_count()`, `clear_errors()` | errors from its thread |
@@ -69,9 +71,29 @@ sat:retire()
 | `repl()` | interactive prompt inside it |
 | `lua_api` | the Lua C API, for example `sat.lua_api:gettop()` |
 
-While a thread runs, only `status`, `join`, `detonate` and the error and output methods work. `silo.constellation` holds all open satellites, and `silo.closeall()` closes them.
+While a thread runs, only `send`, `receive`, `status`, `join`, `detonate` and the error and output methods work. `silo.constellation` holds all open satellites, and `silo.closeall()` closes them.
 
 The names from before the rename, such as `start_thread` and `close`, still work.
+
+### Messages
+Satellites have a global table `satcom` to talk to the rest of the program while they run.
+
+```lua
+sat:launch([=[
+    local job = satcom.receive()              -- waits for a message
+    satcom.send({result = job.n * 2})
+]=])
+
+sat:send({n = 21})
+print(sat:receive(5).result)                  -- 42; waits up to 5 seconds
+
+local jobs = silo.channel("jobs")             -- a queue any state can use by name
+jobs:send("anything")                         -- in a satellite: satcom.channel("jobs"):receive()
+```
+
+Messages are copied, so states never share memory. They can hold anything but functions, userdata and threads, and the first value can't be `nil`. `receive()` waits, `receive(0)` only checks. It returns `nil` if there is nothing, or if the satellite has ended.
+
+[`examples/gtk_workers.lua`](examples/gtk_workers.lua) runs a GTK window in one satellite and workers in others.
 
 ## License
 [MIT](LICENSE)

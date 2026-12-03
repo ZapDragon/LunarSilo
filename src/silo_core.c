@@ -17,46 +17,59 @@
 // Lifecycle: close, __gc, __tostring
 // =================================================================
 
+// Stops the thread if it is running, then closes the Lua state. The satellite must not be closed yet.
+static void satellite_shutdown(Satellite *f)
+{
+    if (f->thread_created)
+    {
+        if (silo_load(&f->thread_state) == SILO_THREAD_RUNNING)
+        {
+            silo_store(&f->kill_flag, 1);
+
+            // It may be waiting for a message
+            silo_channel_wake(&f->inbox);
+        }
+
+        silo_thread_join(f->thread);
+
+        f->thread_created = 0;
+    }
+
+    silo_store(&f->thread_state, SILO_THREAD_IDLE);
+
+    if (f->thread_code)
+    {
+        free(f->thread_code);
+
+        f->thread_code = NULL;
+    }
+
+    lua_close(f->L);
+
+    f->L = NULL;
+
+    f->closed = 1;
+
+    errlog_free(&f->errors);
+
+    iobuf_free(&f->io_buf);
+
+    silo_channel_free(&f->inbox);
+
+    silo_channel_free(&f->outbox);
+
+    silo_mutex_destroy(&f->mutex);
+
+    silo_mutex_destroy(&f->io_mutex);
+}
+
 int sat_close(lua_State *L)
 {
     Satellite *f = satellite_get(L, 1);
 
     if (!f->closed && f->L)
     {
-        // Kill thread if running
-        if (f->thread_state == SILO_THREAD_RUNNING && f->thread_created)
-        {
-            f->kill_flag = 1;
-            silo_thread_join(f->thread);
-            f->thread_created = 0;
-        }
-        else if (f->thread_created)
-        {
-            silo_thread_join(f->thread);
-            f->thread_created = 0;
-        }
-
-        f->thread_state = SILO_THREAD_IDLE;
-
-        if (f->thread_code)
-        {
-            free(f->thread_code);
-            f->thread_code = NULL;
-        }
-
-        lua_close(f->L);
-
-        f->L = NULL;
-
-        f->closed = 1;
-
-        errlog_free(&f->errors);
-
-        iobuf_free(&f->io_buf);
-
-        silo_mutex_destroy(&f->mutex);
-
-        silo_mutex_destroy(&f->io_mutex);
+        satellite_shutdown(f);
 
         if (f->ref > 0)
         {
@@ -69,11 +82,8 @@ int sat_close(lua_State *L)
                 if (lua_istable(L, -1))
                 {
                     lua_pushnil(L);
-#ifdef SILO_HAS_GETI
-                    lua_seti(L, -2, f->ref);
-#else
+
                     lua_rawseti(L, -2, f->ref);
-#endif
                 }
 
                 lua_pop(L, 1);
@@ -104,7 +114,7 @@ int sat__tostring(lua_State *L)
     {
         const char *tstate;
 
-        switch (f->thread_state)
+        switch (silo_load(&f->thread_state))
         {
             case SILO_THREAD_RUNNING: { tstate = " thread:running"; break; }
             case SILO_THREAD_DEAD:    { tstate = " thread:dead"; break; }
@@ -470,6 +480,8 @@ static const luaL_Reg silo_public[] = {
     {"dostring",     sat_dostring},
     {"dofile",       sat_dofile},
     {"launch",       sat_start_thread},
+    {"send",         sat_send},
+    {"receive",      sat_receive},
     {"join",         sat_join_thread},
     {"status",       sat_thread_status},
     {"exit_status",  sat_thread_exit_status},
@@ -693,12 +705,12 @@ static int silo_new(lua_State *L)
     // Threading init
     silo_mutex_init(&f->mutex);
 
-    f->thread_state = SILO_THREAD_IDLE;
+    silo_store(&f->thread_state, SILO_THREAD_IDLE);
     f->thread_created = 0;
     f->thread_code = NULL;
     f->thread_is_file = 0;
     f->thread_exit_status = 0;
-    f->kill_flag = 0;
+    silo_store(&f->kill_flag, 0);
 
     // Error log init
     errlog_init(&f->errors);
@@ -709,6 +721,12 @@ static int silo_new(lua_State *L)
     iobuf_init(&f->io_buf);
 
     silo_mutex_init(&f->io_mutex);
+
+    silo_channel_init(&f->inbox);
+
+    silo_channel_init(&f->outbox);
+
+    silo_install_satcom(f);
 
     silo_bind_object(L, f);
 
@@ -818,39 +836,9 @@ static int silo_closeall(lua_State *L)
 
                     if (!fobj->closed && fobj->L)
                     {
-                        if (fobj->thread_state == SILO_THREAD_RUNNING && fobj->thread_created)
-                        {
-                            fobj->kill_flag = 1;
-                            silo_thread_join(fobj->thread);
-                            fobj->thread_created = 0;
-                        }
-                        else if (fobj->thread_created)
-                        {
-                            silo_thread_join(fobj->thread);
-                            fobj->thread_created = 0;
-                        }
+                        satellite_shutdown(fobj);
 
-                        fobj->thread_state = SILO_THREAD_IDLE;
-
-                        if (fobj->thread_code)
-                        {
-                            free(fobj->thread_code);
-                            fobj->thread_code = NULL;
-                        }
-
-                        lua_close(fobj->L);
-
-                        fobj->L = NULL;
-                        fobj->closed = 1;
                         fobj->ref = 0;
-
-                        errlog_free(&fobj->errors);
-                        
-                        iobuf_free(&fobj->io_buf);
-                        
-                        silo_mutex_destroy(&fobj->mutex);
-                        
-                        silo_mutex_destroy(&fobj->io_mutex);
 
                         closed++;
                     }
@@ -892,6 +880,7 @@ static int silo_lib_fallback(lua_State *L)
 
 static const luaL_Reg silo_lib[] = {
     {"new",      silo_new},
+    {"channel",  silo_channel_open},
     {"list",     silo_list},
     {"closeall", silo_closeall},
     {NULL, NULL}
