@@ -39,3 +39,13 @@ luac.out
 *.x86_64
 *.hex
 
+
+# Build output and downloaded Lua sources
+build/
+.xmake/
+luaSrc/
+
+# Local-only: planning notes and machine-specific tests
+ROADMAP.md
+.claude/
+tests/download/

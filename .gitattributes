@@ -1,0 +1,2 @@
+# Text files use LF everywhere, whatever the OS or git settings
+* text=auto eol=lf
