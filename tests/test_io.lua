@@ -1,7 +1,7 @@
 -- test_io.lua - IO modes (inherit, null, capture), output buffer, error log
 
 local H = require('harness')
-local factory = require('factory')
+local lunarsilo = require('lunarsilo')
 
 
 -- ===================================================================
@@ -9,7 +9,7 @@ H.section("IO: Capture Mode")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
     s:iomode("capture")
 
@@ -38,7 +38,7 @@ H.section("IO: Null Mode")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
     s:iomode("null")
 
@@ -62,7 +62,7 @@ H.section("IO: Mode Switching")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Start in capture
@@ -93,7 +93,7 @@ H.section("IO: Capture with Threads")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
     s:iomode("capture")
 
@@ -115,7 +115,7 @@ do
 end
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
     s:iomode("capture")
 
@@ -135,7 +135,7 @@ H.section("IO: Error Log")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     H.ok("initial error_count == 0", s:error_count() == 0)
@@ -174,7 +174,7 @@ H.section("IO: Thread Error + Output Combined")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
     s:iomode("capture")
 

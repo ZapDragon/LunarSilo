@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////
 //                                            //
-//      LUA FACTORY - factory_openlib.c       //
+//      LUNARSILO - silo_openlib.c            //
 //                                            //
 //   Author:                                  //
 //   Xylex Rayne - May 2026                   //
@@ -11,36 +11,38 @@
 //                                            //
 ////////////////////////////////////////////////
 
-#include "factory.h"
+#include "lunarsilo.h"
 
 // Libraries that must never be loaded into a child state
-static const char *factory_blocked_libs[] = {
+static const char *silo_blocked_libs[] = {
+    "lunarsilo",
+    // The name before the rename: an old build is just as unsafe inside a satellite
     "factory",
     NULL
 };
 
-static int factory_is_blocked(const char *name)
+static int silo_is_blocked(const char *name)
 {
     const char **p;
     
-    for (p = factory_blocked_libs; *p != NULL; p++)
+    for (p = silo_blocked_libs; *p != NULL; p++)
     {
         if (strcmp(name, *p) == 0) { return 1; }
     }
     return 0;
 }
 
-int f_openlibs(lua_State *L)
+int sat_openlibs(lua_State *L)
 {
     
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
     
     luaL_openlibs(f->L);
 
     // Scrub any blocked libs that may have been preloaded
     lua_pushnil(f->L);
     
-    lua_setglobal(f->L, "factory");
+    lua_setglobal(f->L, "lunarsilo");
 
     // Also remove from package.loaded and package.preload
     lua_getglobal(f->L, "package");
@@ -48,7 +50,7 @@ int f_openlibs(lua_State *L)
     if (lua_istable(f->L, -1))
     {
         const char **p;
-        for (p = factory_blocked_libs; *p != NULL; p++)
+        for (p = silo_blocked_libs; *p != NULL; p++)
         {
             lua_getfield(f->L, -1, "loaded");
             
@@ -73,8 +75,8 @@ int f_openlibs(lua_State *L)
     }
     lua_pop(f->L, 1);
 
-    if (f->io_mode != FACTORY_IO_INHERIT)
-        factory_install_print(f);
+    if (f->io_mode != SILO_IO_INHERIT)
+        silo_install_print(f);
     return 0;
 }
 
@@ -83,9 +85,9 @@ typedef struct {
     const char *name;
     const char *global;
     lua_CFunction opener;
-} factory_stdlib_entry;
+} silo_stdlib_entry;
 
-static const factory_stdlib_entry factory_stdlibs[] = {
+static const silo_stdlib_entry silo_stdlibs[] = {
     {"base",      "_G",             luaopen_base},
     {"table",     LUA_TABLIBNAME,   luaopen_table},
     {"string",    LUA_STRLIBNAME,   luaopen_string},
@@ -94,24 +96,24 @@ static const factory_stdlib_entry factory_stdlibs[] = {
     {"os",        LUA_OSLIBNAME,    luaopen_os},
     {"debug",     LUA_DBLIBNAME,    luaopen_debug},
     {"package",   LUA_LOADLIBNAME,  luaopen_package},
-#ifdef FACTORY_HAS_COROUTINE_LIB
+#ifdef SILO_HAS_COROUTINE_LIB
     {"coroutine", LUA_COLIBNAME,    luaopen_coroutine},
 #endif
-#ifdef FACTORY_HAS_UTF8_LIB
+#ifdef SILO_HAS_UTF8_LIB
     {"utf8",      LUA_UTF8LIBNAME,  luaopen_utf8},
 #endif
     {NULL, NULL, NULL}
 };
 
-int f_openlib(lua_State *L)
+int sat_openlib(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
     
     const char *name = luaL_checkstring(L, 2);
     
     const char *blacklist = luaL_optstring(L, 3, NULL);
     
-    const factory_stdlib_entry *entry;
+    const silo_stdlib_entry *entry;
     
     lua_CFunction opener = NULL;
     
@@ -120,10 +122,10 @@ int f_openlib(lua_State *L)
     int found_stdlib = 0;
 
     // Block dangerous libraries
-    if (factory_is_blocked(name)) { return luaL_error(L, "library '%s' cannot be loaded into a child state", name); }
+    if (silo_is_blocked(name)) { return luaL_error(L, "library '%s' cannot be loaded into a child state", name); }
 
     // Check standard library table
-    for (entry = factory_stdlibs; entry->name != NULL; entry++)
+    for (entry = silo_stdlibs; entry->name != NULL; entry++)
     {
         if (strcmp(name, entry->name) == 0)
         {
@@ -152,7 +154,7 @@ int f_openlib(lua_State *L)
         
         symname[8 + namelen] = '\0';
 
-        opener = factory_dlsym(symname);
+        opener = silo_dlsym(symname);
         
         if (!opener) { return luaL_error(L, "cannot find C library '%s' (symbol '%s' not found)", name, symname); }
 
@@ -160,20 +162,20 @@ int f_openlib(lua_State *L)
     }
 
     // Load into child state
-    factory_requiref(f->L, global_name, opener, 1);
+    silo_requiref(f->L, global_name, opener, 1);
 
     // Apply blacklist
     if (blacklist && *blacklist)
     {
-        if (lua_istable(f->L, -1)) { factory_apply_blacklist(f->L, blacklist); }
+        if (lua_istable(f->L, -1)) { silo_apply_blacklist(f->L, blacklist); }
     }
 
     lua_pop(f->L, 1);
 
     // Reinstall print if we loaded base and io_mode is not inherit
-    if (found_stdlib && strcmp(name, "base") == 0 && f->io_mode != FACTORY_IO_INHERIT)
+    if (found_stdlib && strcmp(name, "base") == 0 && f->io_mode != SILO_IO_INHERIT)
     {
-        factory_install_print(f);
+        silo_install_print(f);
     }
 
     lua_pushboolean(L, 1);

@@ -1,4 +1,4 @@
--- run.lua - luaFactory test runner
+-- run.lua - LunarSilo test runner
 --
 -- Usage:
 --   cd build/bin/548
@@ -15,12 +15,12 @@ package.cpath = "./?.dll;./?.so;" .. package.cpath
 -- Load framework
 local H = require('harness')
 
--- Verify factory loads before running anything
-local ok, factory = pcall(require, 'factory')
+-- Verify lunarsilo loads before running anything
+local ok, lunarsilo = pcall(require, 'lunarsilo')
 if not ok then
     print("")
-    print("ERROR: Could not load factory module.")
-    print("       " .. tostring(factory))
+    print("ERROR: Could not load lunarsilo module.")
+    print("       " .. tostring(lunarsilo))
     print("")
     print("Make sure you run this from the build output directory:")
     print("  cd build/bin/548")
@@ -30,10 +30,10 @@ if not ok then
 end
 
 -- Header
-H.header("luaFactory Test Suite")
+H.header("LunarSilo Test Suite")
 print(string.format("  Lua:     %s (%s)",
-    factory.const.VERSION, factory.const.RELEASE))
-print(string.format("  Factory: %s", tostring(factory)))
+    lunarsilo.const.VERSION, lunarsilo.const.RELEASE))
+print(string.format("  LunarSilo: %s", tostring(lunarsilo)))
 print(string.format("  Platform: %s", jit and jit.os or (package.config:sub(1,1) == '\\' and 'Windows' or 'Unix')))
 
 -- Test suites in execution order
@@ -63,7 +63,7 @@ for _, name in ipairs(suites) do
     end
 
     -- Clean up any states left open between suites
-    factory.closeall()
+    lunarsilo.closeall()
 end
 
 local elapsed = os.clock() - t0

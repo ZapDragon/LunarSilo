@@ -1,12 +1,12 @@
 //
-//  factory_xfer.c - Cross-state data transfer (push, pull, pullpop, pulltable, xmove)
+//  silo_xfer.c - Cross-state data transfer (push, pull, pullpop, pulltable, xmove)
 //
 
-#include "factory.h"
+#include "lunarsilo.h"
 
-int f_push(lua_State *L)
+int sat_push(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
     
     int nargs = lua_gettop(L);
     
@@ -23,7 +23,7 @@ int f_push(lua_State *L)
             case LUA_TBOOLEAN: { lua_pushboolean(f->L, lua_toboolean(L, i)); break; }
             
             case LUA_TNUMBER:
-#ifdef FACTORY_HAS_ISINTEGER
+#ifdef SILO_HAS_ISINTEGER
                 if (lua_isinteger(L, i)) { lua_pushinteger(f->L, lua_tointeger(L, i)); }
                 
                 else
@@ -40,15 +40,15 @@ int f_push(lua_State *L)
                 
                 break;
             }
-            default: { luaL_error(L, "factory:push() cannot transfer %s values", lua_typename(L, tp)); break; }
+            default: { luaL_error(L, "satellite:push() cannot transfer %s values", lua_typename(L, tp)); break; }
         }
     }
     return 0;
 }
 
-int f_pull(lua_State *L)
+int sat_pull(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
     
     int idx = (int)luaL_checkinteger(L, 2);
     
@@ -62,7 +62,7 @@ int f_pull(lua_State *L)
         case LUA_TBOOLEAN:  { lua_pushboolean(L, lua_toboolean(f->L, idx)); break; }
         
         case LUA_TNUMBER:
-#ifdef FACTORY_HAS_ISINTEGER
+#ifdef SILO_HAS_ISINTEGER
             if (lua_isinteger(f->L, idx)) { lua_pushinteger(L, lua_tointeger(f->L, idx)); }
             
             else
@@ -85,9 +85,9 @@ int f_pull(lua_State *L)
     return 1;
 }
 
-int f_pullpop(lua_State *L)
+int sat_pullpop(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
     
     int idx = (int)luaL_optinteger(L, 2, -1);
     
@@ -114,7 +114,7 @@ int f_pullpop(lua_State *L)
         case LUA_TBOOLEAN: { lua_pushboolean(L, lua_toboolean(f->L, absidx)); break; }
         
         case LUA_TNUMBER:
-#ifdef FACTORY_HAS_ISINTEGER
+#ifdef SILO_HAS_ISINTEGER
             if (lua_isinteger(f->L, absidx)) { lua_pushinteger(L, lua_tointeger(f->L, absidx)); }
             else
 #endif
@@ -138,27 +138,27 @@ int f_pullpop(lua_State *L)
     return 1;
 }
 
-int f_pulltable(lua_State *L)
+int sat_pulltable(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
     
     int idx = (int)luaL_checkinteger(L, 2);
     
-    if (!lua_istable(f->L, idx)) { return luaL_error(L, "factory:pulltable() expected table at index %d, got %s", idx, lua_typename(f->L, lua_type(f->L, idx))); }
+    if (!lua_istable(f->L, idx)) { return luaL_error(L, "satellite:pulltable() expected table at index %d, got %s", idx, lua_typename(f->L, lua_type(f->L, idx))); }
     
     // Room for nested tables, which are copied recursively
-    if (!lua_checkstack(f->L, FACTORY_MAX_TABLE_DEPTH * 3 + 10) || !lua_checkstack(L, FACTORY_MAX_TABLE_DEPTH * 3 + 10)) { return luaL_error(L, "factory:pulltable() stack overflow"); }
+    if (!lua_checkstack(f->L, SILO_MAX_TABLE_DEPTH * 3 + 10) || !lua_checkstack(L, SILO_MAX_TABLE_DEPTH * 3 + 10)) { return luaL_error(L, "satellite:pulltable() stack overflow"); }
 
-    factory_pull_value(L, f->L, idx, 0);
+    silo_pull_value(L, f->L, idx, 0);
     
     return 1;
 }
 
-int f_xmove(lua_State *L)
+int sat_xmove(lua_State *L)
 {
-    Factory *f1 = factory_check(L, 1);
+    Satellite *f1 = satellite_check(L, 1);
     
-    Factory *f2 = (Factory *)luaL_checkudata(L, 2, FACTORY_METATABLE);
+    Satellite *f2 = (Satellite *)luaL_checkudata(L, 2, SATELLITE_METATABLE);
     
     int n;
     
@@ -166,47 +166,47 @@ int f_xmove(lua_State *L)
     
     int i;
     
-    if (f2->closed) { luaL_error(L, "attempt to xmove to a closed factory"); }
+    if (f2->closed) { luaL_error(L, "attempt to xmove to a closed satellite"); }
     
-    if (f2->thread_state == FACTORY_THREAD_RUNNING) { luaL_error(L, "cannot xmove to a factory with a running thread"); }
+    if (f2->thread_state == SILO_THREAD_RUNNING) { luaL_error(L, "cannot xmove to a satellite with a running thread"); }
     
-    if (f2->thread_state == FACTORY_THREAD_DEAD) { luaL_error(L, "cannot xmove to a factory with a dead thread"); }
+    if (f2->thread_state == SILO_THREAD_DEAD) { luaL_error(L, "cannot xmove to a satellite with a dead thread"); }
     
     n = (int)luaL_checkinteger(L, 3);
     
-    // Every factory is its own lua_State with its own memory, so lua_xmove() must never be used here.
+    // Every satellite is its own lua_State with its own memory, so lua_xmove() must never be used here.
     // It hands over raw pointers, which dangle as soon as the source state frees or closes. Copy instead.
     if (f1 == f2) { return 0; }
     
     top = lua_gettop(f1->L);
     
-    if (n < 0 || n > top) { return luaL_error(L, "factory:xmove() cannot move %d values, stack has %d", n, top); }
+    if (n < 0 || n > top) { return luaL_error(L, "satellite:xmove() cannot move %d values, stack has %d", n, top); }
     
     // Check every value first, so a rejected one leaves both stacks untouched
     for (i = top - n + 1; i <= top; i++)
     {
         int tp = lua_type(f1->L, i);
         
-        if (tp == LUA_TFUNCTION || tp == LUA_TUSERDATA || tp == LUA_TLIGHTUSERDATA || tp == LUA_TTHREAD) { return luaL_error(L, "factory:xmove() cannot transfer %s values", lua_typename(L, tp)); }
+        if (tp == LUA_TFUNCTION || tp == LUA_TUSERDATA || tp == LUA_TLIGHTUSERDATA || tp == LUA_TTHREAD) { return luaL_error(L, "satellite:xmove() cannot transfer %s values", lua_typename(L, tp)); }
     }
     
     // Room for nested tables, which are copied recursively
-    if (!lua_checkstack(f1->L, FACTORY_MAX_TABLE_DEPTH * 3 + 10) || !lua_checkstack(f2->L, n + FACTORY_MAX_TABLE_DEPTH * 3 + 10)) { return luaL_error(L, "factory:xmove() stack overflow"); }
+    if (!lua_checkstack(f1->L, SILO_MAX_TABLE_DEPTH * 3 + 10) || !lua_checkstack(f2->L, n + SILO_MAX_TABLE_DEPTH * 3 + 10)) { return luaL_error(L, "satellite:xmove() stack overflow"); }
     
-    for (i = top - n + 1; i <= top; i++) { factory_pull_value(f2->L, f1->L, i, 0); }
+    for (i = top - n + 1; i <= top; i++) { silo_pull_value(f2->L, f1->L, i, 0); }
     
     lua_pop(f1->L, n);
     
     return 0;
 }
 
-int f_newuserdata(lua_State *L)
+int sat_newuserdata(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
     
     size_t sz = (size_t)luaL_checkinteger(L, 2);
     
-#ifdef FACTORY_HAS_USERDATAUV
+#ifdef SILO_HAS_USERDATAUV
     lua_newuserdatauv(f->L, sz, (int)luaL_optinteger(L, 3, 1));
 #else
     (void)lua_newuserdata(f->L, sz);

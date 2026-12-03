@@ -1,7 +1,7 @@
 -- test_transfer.lua - Cross-state data transfer: push, pull, pullpop, pulltable
 
 local H = require('harness')
-local factory = require('factory')
+local lunarsilo = require('lunarsilo')
 
 
 -- ===================================================================
@@ -9,7 +9,7 @@ H.section("Transfer: Host to Child (push)")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
 
     -- push nil
     s:pushnil()
@@ -49,7 +49,7 @@ H.section("Transfer: Child to Host (pull)")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Set up values in child state
@@ -84,7 +84,7 @@ H.section("Transfer: pulltable")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Simple flat table
@@ -153,8 +153,8 @@ H.section("Transfer: Between Two States")
 -- ===================================================================
 
 do
-    local a = factory.new()
-    local b = factory.new()
+    local a = lunarsilo.new()
+    local b = lunarsilo.new()
     a:openlibs()
     b:openlibs()
 
@@ -176,8 +176,8 @@ do
 end
 
 do
-    local src = factory.new()
-    local dst = factory.new()
+    local src = lunarsilo.new()
+    local dst = lunarsilo.new()
     src:openlibs()
     dst:openlibs()
 
@@ -206,8 +206,8 @@ end
 H.section("Transfer: Child to Child (xmove)")
 
 do
-    local a = factory.new()
-    local b = factory.new()
+    local a = lunarsilo.new()
+    local b = lunarsilo.new()
     a:openlibs()
     b:openlibs()
 
@@ -229,8 +229,8 @@ do
 end
 
 do
-    local a = factory.new()
-    local b = factory.new()
+    local a = lunarsilo.new()
+    local b = lunarsilo.new()
     a:openlibs()
 
     a:push(1)
@@ -245,7 +245,7 @@ do
 end
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Deep enough to need more stack than Lua provides by default

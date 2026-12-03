@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////
 //                                            //
-//      LUA FACTORY - factory_stack.c         //
+//      LUNARSILO - silo_stack.c              //
 //                                            //
 //   Author:                                  //
 //   Xylex Rayne - May 2026                   //
@@ -10,20 +10,20 @@
 //                                            //
 ////////////////////////////////////////////////
 
-#include "factory.h"
+#include "lunarsilo.h"
 
-int f_gettop(lua_State *L)
+int sat_gettop(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushinteger(L, lua_gettop(f->L));
 
     return 1;
 }
 
-int f_settop(lua_State *L)
+int sat_settop(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -32,9 +32,9 @@ int f_settop(lua_State *L)
     return 0;
 }
 
-int f_pushvalue(lua_State *L)
+int sat_pushvalue(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -43,9 +43,9 @@ int f_pushvalue(lua_State *L)
     return 0;
 }
 
-int f_remove(lua_State *L)
+int sat_remove(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -54,9 +54,9 @@ int f_remove(lua_State *L)
     return 0;
 }
 
-int f_insert(lua_State *L)
+int sat_insert(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -65,9 +65,9 @@ int f_insert(lua_State *L)
     return 0;
 }
 
-int f_replace(lua_State *L)
+int sat_replace(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -77,10 +77,10 @@ int f_replace(lua_State *L)
 }
 
 // lua_rotate: 5.3+
-#ifdef FACTORY_HAS_ROTATE
-int f_rotate(lua_State *L)
+#ifdef SILO_HAS_ROTATE
+int sat_rotate(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -93,10 +93,10 @@ int f_rotate(lua_State *L)
 #endif
 
 // lua_copy: 5.2+
-#ifdef FACTORY_HAS_COPY
-int f_copy(lua_State *L)
+#ifdef SILO_HAS_COPY
+int sat_copy(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int fromidx = (int)luaL_checkinteger(L, 2);
 
@@ -108,9 +108,9 @@ int f_copy(lua_State *L)
 }
 #endif
 
-int f_checkstack(lua_State *L)
+int sat_checkstack(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int sz = (int)luaL_checkinteger(L, 2);
 
@@ -119,9 +119,9 @@ int f_checkstack(lua_State *L)
     return 1;
 }
 
-int f_absindex(lua_State *L)
+int sat_absindex(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -130,9 +130,9 @@ int f_absindex(lua_State *L)
     return 1;
 }
 
-int f_pop(lua_State *L)
+int sat_pop(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int n = (int)luaL_optinteger(L, 2, 1);
 

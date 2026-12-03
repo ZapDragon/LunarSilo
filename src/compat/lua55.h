@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////
 //                                            //
-//   Factory compat header - Lua 5.5          //
+//   Satellite compat header - Lua 5.5          //
 //                                            //
 //   Targets: 5.5.0+                          //
 //                                            //
@@ -8,8 +8,8 @@
 //                                            //
 ////////////////////////////////////////////////
 
-#ifndef FACTORY_COMPAT_LUA55_H
-#define FACTORY_COMPAT_LUA55_H
+#ifndef SILO_COMPAT_LUA55_H
+#define SILO_COMPAT_LUA55_H
 
 // =========================================================
 // Feature manifest: what Lua 5.5 HAS
@@ -17,45 +17,45 @@
 // 5.5 has everything 5.4.8 has, plus potentially new APIs.
 // =========================================================
 
-#define FACTORY_HAS_COPY
-#define FACTORY_HAS_ROTATE
-#define FACTORY_HAS_ARITH
-#define FACTORY_HAS_COMPARE
-#define FACTORY_HAS_ISINTEGER
-#define FACTORY_HAS_ISYIELDABLE
-#define FACTORY_HAS_GETI
-#define FACTORY_HAS_RAWGETP
-#define FACTORY_HAS_LEN
-#define FACTORY_HAS_STRINGTONUMBER
-#define FACTORY_HAS_VERSION
-#define FACTORY_HAS_UPVALUEID
-#define FACTORY_HAS_TRACEBACK
-#define FACTORY_HAS_LOADBUFFERX
-#define FACTORY_GETTERS_RETURN_TYPE
-#define FACTORY_HAS_TOCLOSE
-#define FACTORY_HAS_CLOSESLOT
-#define FACTORY_HAS_CLOSETHREAD
-#define FACTORY_HAS_WARNING
-#define FACTORY_HAS_USERDATAUV
-#define FACTORY_GC_VARIADIC
-#define FACTORY_HAS_COROUTINE_LIB
-#define FACTORY_HAS_UTF8_LIB
-#define FACTORY_VERSION_RETURNS_VALUE
-#define FACTORY_HAS_RIDX_GLOBALS
+#define SILO_HAS_COPY
+#define SILO_HAS_ROTATE
+#define SILO_HAS_ARITH
+#define SILO_HAS_COMPARE
+#define SILO_HAS_ISINTEGER
+#define SILO_HAS_ISYIELDABLE
+#define SILO_HAS_GETI
+#define SILO_HAS_RAWGETP
+#define SILO_HAS_LEN
+#define SILO_HAS_STRINGTONUMBER
+#define SILO_HAS_VERSION
+#define SILO_HAS_UPVALUEID
+#define SILO_HAS_TRACEBACK
+#define SILO_HAS_LOADBUFFERX
+#define SILO_GETTERS_RETURN_TYPE
+#define SILO_HAS_TOCLOSE
+#define SILO_HAS_CLOSESLOT
+#define SILO_HAS_CLOSETHREAD
+#define SILO_HAS_WARNING
+#define SILO_HAS_USERDATAUV
+#define SILO_GC_VARIADIC
+#define SILO_HAS_COROUTINE_LIB
+#define SILO_HAS_UTF8_LIB
+#define SILO_VERSION_RETURNS_VALUE
+#define SILO_HAS_RIDX_GLOBALS
 
 // =========================================================
 // NOT in 5.5
 // =========================================================
 
-// (no FACTORY_HAS_FENV)       -- 5.1 only
-// (no FACTORY_HAS_EQUAL)      -- 5.1 only
-// (no FACTORY_HAS_CPCALL)     -- 5.1 only
-// (no FACTORY_USE_REGISTER)   -- 5.1 only
+// (no SILO_HAS_FENV)       -- 5.1 only
+// (no SILO_HAS_EQUAL)      -- 5.1 only
+// (no SILO_HAS_CPCALL)     -- 5.1 only
+// (no SILO_USE_REGISTER)   -- 5.1 only
 
 // =========================================================
 // Shims
 // =========================================================
 
-#define factory_requiref luaL_requiref
+#define silo_requiref luaL_requiref
 
-#endif // FACTORY_COMPAT_LUA55_H
+#endif // SILO_COMPAT_LUA55_H

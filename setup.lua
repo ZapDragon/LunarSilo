@@ -1,6 +1,6 @@
 #!/usr/bin/env lua
 --
--- setup.lua - Bootstrap script for luaFactory
+-- setup.lua - Bootstrap script for LunarSilo
 --
 -- Detects OS/platform, checks for xmake (offers to install if missing),
 -- then hands off to xmake for the actual build.
@@ -187,7 +187,7 @@ local function getInstallCommand()
 end
 
 local function offerInstall()
-    print("xmake is required to build luaFactory but was not found.")
+    print("xmake is required to build LunarSilo but was not found.")
     print("")
 
     local options = getInstallCommand()
@@ -545,7 +545,7 @@ end
 local function main()
     print("")
     print("=========================================")
-    print("  luaFactory Build Setup")
+    print("  LunarSilo Build Setup")
     print("=========================================")
     print("")
 

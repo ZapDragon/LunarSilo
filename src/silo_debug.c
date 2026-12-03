@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////
 //                                            //
-//      LUA FACTORY - factory_debug.c         //
+//      LUNARSILO - silo_debug.c              //
 //                                            //
 //   Author:                                  //
 //   Xylex Rayne - May 2026                   //
@@ -11,11 +11,11 @@
 //                                            //
 ////////////////////////////////////////////////
 
-#include "factory.h"
+#include "lunarsilo.h"
 
-int f_getupvalue(lua_State *L)
+int sat_getupvalue(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     const char *name = lua_getupvalue(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3));
 
@@ -25,9 +25,9 @@ int f_getupvalue(lua_State *L)
     return 1;
 }
 
-int f_setupvalue(lua_State *L)
+int sat_setupvalue(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     const char *name = lua_setupvalue(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3));
 
@@ -37,10 +37,10 @@ int f_setupvalue(lua_State *L)
     return 1;
 }
 
-#ifdef FACTORY_HAS_UPVALUEID
-int f_upvalueid(lua_State *L)
+#ifdef SILO_HAS_UPVALUEID
+int sat_upvalueid(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     void *id = lua_upvalueid(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3));
 
@@ -60,9 +60,9 @@ int f_upvalueid(lua_State *L)
     return 1;
 }
 
-int f_upvaluejoin(lua_State *L)
+int sat_upvaluejoin(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_upvaluejoin(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3), (int)luaL_checkinteger(L, 4), (int)luaL_checkinteger(L, 5));
 
@@ -70,55 +70,55 @@ int f_upvaluejoin(lua_State *L)
 }
 #endif
 
-int f_ref(lua_State *L)
+int sat_ref(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushinteger(L, luaL_ref(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_unref(lua_State *L)
+int sat_unref(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     luaL_unref(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3));
 
     return 0;
 }
 
-int f_newmetatable(lua_State *L)
+int sat_newmetatable(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, luaL_newmetatable(f->L, luaL_checkstring(L, 2)));
 
     return 1;
 }
 
-int f_getmetafield(lua_State *L)
+int sat_getmetafield(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, luaL_getmetafield(f->L, (int)luaL_checkinteger(L, 2), luaL_checkstring(L, 3)));
 
     return 1;
 }
 
-int f_callmeta(lua_State *L)
+int sat_callmeta(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, luaL_callmeta(f->L, (int)luaL_checkinteger(L, 2), luaL_checkstring(L, 3)));
 
     return 1;
 }
 
-#ifdef FACTORY_HAS_TRACEBACK
-int f_traceback(lua_State *L)
+#ifdef SILO_HAS_TRACEBACK
+int sat_traceback(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     size_t len;
 
@@ -137,14 +137,14 @@ int f_traceback(lua_State *L)
 }
 #endif
 
-#ifdef FACTORY_HAS_VERSION
-int f_version(lua_State *L)
+#ifdef SILO_HAS_VERSION
+int sat_version(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     // 5.2-5.3: lua_version returns const lua_Number* (pointer)
     // 5.4+: lua_version returns lua_Number (value)
-#ifdef FACTORY_VERSION_RETURNS_VALUE
+#ifdef SILO_VERSION_RETURNS_VALUE
     lua_pushnumber(L, lua_version(f->L));
 #else
     lua_pushnumber(L, *lua_version(f->L));
@@ -154,10 +154,10 @@ int f_version(lua_State *L)
 }
 #endif
 
-#ifdef FACTORY_HAS_WARNING
-int f_warning(lua_State *L)
+#ifdef SILO_HAS_WARNING
+int sat_warning(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_warning(f->L, luaL_checkstring(L, 2), lua_toboolean(L, 3));
 

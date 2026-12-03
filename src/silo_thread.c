@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////
 //                                            //
-//      LUA FACTORY - factory_thread.c        //
+//      LUNARSILO - silo_thread.c             //
 //                                            //
 //   Author:                                  //
 //   Xylex Rayne - May 2026                   //
@@ -11,21 +11,21 @@
 //                                            //
 ////////////////////////////////////////////////
 
-#include "factory.h"
+#include "lunarsilo.h"
 
 // =================================================================
 // Thread worker function
 // =================================================================
 
-static FACTORY_THREAD_RETURN factory_thread_worker(void *arg)
+static SILO_THREAD_RETURN silo_thread_worker(void *arg)
 {
-    Factory *f = (Factory *)arg;
+    Satellite *f = (Satellite *)arg;
 
     int status;
 
     if (f->thread_is_file)
     {
-#ifdef FACTORY_HAS_LOADBUFFERX
+#ifdef SILO_HAS_LOADBUFFERX
         status = luaL_loadfilex(f->L, f->thread_code, NULL);
 #else
         status = luaL_loadfile(f->L, f->thread_code);
@@ -35,7 +35,7 @@ static FACTORY_THREAD_RETURN factory_thread_worker(void *arg)
     {
         size_t len = strlen(f->thread_code);
 
-#ifdef FACTORY_HAS_LOADBUFFERX
+#ifdef SILO_HAS_LOADBUFFERX
         status = luaL_loadbufferx(f->L, f->thread_code, len, f->thread_code, NULL);
 #else
         status = luaL_loadbuffer(f->L, f->thread_code, len, f->thread_code);
@@ -52,11 +52,11 @@ static FACTORY_THREAD_RETURN factory_thread_worker(void *arg)
 
         if (err)
         {
-            factory_mutex_lock(&f->mutex);
+            silo_mutex_lock(&f->mutex);
 
             errlog_push(&f->errors, err, elen);
 
-            factory_mutex_unlock(&f->mutex);
+            silo_mutex_unlock(&f->mutex);
         }
 
         lua_pop(f->L, 1);
@@ -66,28 +66,28 @@ static FACTORY_THREAD_RETURN factory_thread_worker(void *arg)
     lua_gc(f->L, LUA_GCCOLLECT, 0);
 
     // Store exit status and transition state
-    factory_mutex_lock(&f->mutex);
+    silo_mutex_lock(&f->mutex);
 
     f->thread_exit_status = status;
 
-    f->thread_state = (status != 0) ? FACTORY_THREAD_DEAD : FACTORY_THREAD_IDLE;
+    f->thread_state = (status != 0) ? SILO_THREAD_DEAD : SILO_THREAD_IDLE;
 
-    factory_mutex_unlock(&f->mutex);
+    silo_mutex_unlock(&f->mutex);
 
     free(f->thread_code);
 
     f->thread_code = NULL;
 
-    return FACTORY_THREAD_RETURN_VALUE;
+    return SILO_THREAD_RETURN_VALUE;
 }
 
 // =================================================================
 // start_thread(code [, "file"])
 // =================================================================
 
-int f_start_thread(lua_State *L)
+int sat_start_thread(lua_State *L)
 {
-    Factory *f = factory_check_alive(L, 1);
+    Satellite *f = satellite_check_alive(L, 1);
 
     const char *code;
 
@@ -97,9 +97,9 @@ int f_start_thread(lua_State *L)
 
     int rc;
 
-    if (f->thread_state == FACTORY_THREAD_RUNNING) { return luaL_error(L, "factory thread is already running"); }
+    if (f->thread_state == SILO_THREAD_RUNNING) { return luaL_error(L, "satellite thread is already running"); }
 
-    if (f->thread_state == FACTORY_THREAD_DEAD) { return luaL_error(L, "factory thread has crashed; call :reset_thread() first"); }
+    if (f->thread_state == SILO_THREAD_DEAD) { return luaL_error(L, "satellite thread has crashed; call :reset_thread() first"); }
 
     code = luaL_checkstring(L, 2);
 
@@ -108,7 +108,7 @@ int f_start_thread(lua_State *L)
     is_file = (strcmp(mode, "file") == 0);
 
     // If there was a previous thread, make sure it's joined
-    if (f->thread_created) { factory_thread_join(f->thread); }
+    if (f->thread_created) { silo_thread_join(f->thread); }
 
     // Prepare thread parameters
     if (f->thread_code)
@@ -127,33 +127,33 @@ int f_start_thread(lua_State *L)
     f->thread_exit_status = 0;
     f->kill_flag = 0;
 
-    // Install the kill hook (also stores Factory* in child registry)
-    factory_install_kill_hook(f);
+    // Install the kill hook (also stores Satellite* in child registry)
+    silo_install_kill_hook(f);
 
     // Install custom print if io_mode is not inherit
-    if (f->io_mode != FACTORY_IO_INHERIT) { factory_install_print(f); }
+    if (f->io_mode != SILO_IO_INHERIT) { silo_install_print(f); }
 
     // Set running state
-    factory_mutex_lock(&f->mutex);
+    silo_mutex_lock(&f->mutex);
 
-    f->thread_state = FACTORY_THREAD_RUNNING;
+    f->thread_state = SILO_THREAD_RUNNING;
 
-    factory_mutex_unlock(&f->mutex);
+    silo_mutex_unlock(&f->mutex);
 
     // Create the thread
-#ifdef FACTORY_WINDOWS
-    rc = factory_thread_create(&f->thread, (DWORD (WINAPI *)(LPVOID))factory_thread_worker, (void *)f);
+#ifdef SILO_WINDOWS
+    rc = silo_thread_create(&f->thread, (DWORD (WINAPI *)(LPVOID))silo_thread_worker, (void *)f);
 #else
-    rc = factory_thread_create(&f->thread, factory_thread_worker, (void *)f);
+    rc = silo_thread_create(&f->thread, silo_thread_worker, (void *)f);
 #endif
 
     if (rc != 0)
     {
-        factory_mutex_lock(&f->mutex);
+        silo_mutex_lock(&f->mutex);
 
-        f->thread_state = FACTORY_THREAD_IDLE;
+        f->thread_state = SILO_THREAD_IDLE;
 
-        factory_mutex_unlock(&f->mutex);
+        silo_mutex_unlock(&f->mutex);
 
         free(f->thread_code);
 
@@ -173,13 +173,13 @@ int f_start_thread(lua_State *L)
 // join_thread()
 // =================================================================
 
-int f_join_thread(lua_State *L)
+int sat_join_thread(lua_State *L)
 {
-    Factory *f = factory_check_alive(L, 1);
+    Satellite *f = satellite_check_alive(L, 1);
 
     if (f->thread_created)
     {
-        factory_thread_join(f->thread);
+        silo_thread_join(f->thread);
 
         f->thread_created = 0;
     }
@@ -193,17 +193,17 @@ int f_join_thread(lua_State *L)
 // reset_thread()
 // =================================================================
 
-int f_reset_thread(lua_State *L)
+int sat_reset_thread(lua_State *L)
 {
-    Factory *f = factory_check_alive(L, 1);
+    Satellite *f = satellite_check_alive(L, 1);
 
-    if (f->thread_state == FACTORY_THREAD_RUNNING) { return luaL_error(L, "cannot reset while thread is running"); }
+    if (f->thread_state == SILO_THREAD_RUNNING) { return luaL_error(L, "cannot reset while thread is running"); }
 
-    if (f->thread_state == FACTORY_THREAD_DEAD)
+    if (f->thread_state == SILO_THREAD_DEAD)
     {
         if (f->thread_created)
         {
-            factory_thread_join(f->thread);
+            silo_thread_join(f->thread);
 
             f->thread_created = 0;
         }
@@ -213,11 +213,11 @@ int f_reset_thread(lua_State *L)
     }
 
     // Transition to idle
-    factory_mutex_lock(&f->mutex);
+    silo_mutex_lock(&f->mutex);
 
-    f->thread_state = FACTORY_THREAD_IDLE;
+    f->thread_state = SILO_THREAD_IDLE;
 
-    factory_mutex_unlock(&f->mutex);
+    silo_mutex_unlock(&f->mutex);
 
     return 0;
 }
@@ -226,23 +226,23 @@ int f_reset_thread(lua_State *L)
 // thread_status()
 // =================================================================
 
-int f_thread_status(lua_State *L)
+int sat_thread_status(lua_State *L)
 {
-    Factory *f = factory_check_alive(L, 1);
+    Satellite *f = satellite_check_alive(L, 1);
 
     int state;
 
-    factory_mutex_lock(&f->mutex);
+    silo_mutex_lock(&f->mutex);
 
     state = f->thread_state;
 
-    factory_mutex_unlock(&f->mutex);
+    silo_mutex_unlock(&f->mutex);
 
     switch (state)
     {
-        case FACTORY_THREAD_IDLE:    { lua_pushstring(L, "idle"); break; }
-        case FACTORY_THREAD_RUNNING: { lua_pushstring(L, "running"); break; }
-        case FACTORY_THREAD_DEAD:    { lua_pushstring(L, "dead"); break; }
+        case SILO_THREAD_IDLE:    { lua_pushstring(L, "idle"); break; }
+        case SILO_THREAD_RUNNING: { lua_pushstring(L, "running"); break; }
+        case SILO_THREAD_DEAD:    { lua_pushstring(L, "dead"); break; }
         default:                     { lua_pushstring(L, "unknown"); break; }
     }
 
@@ -253,9 +253,9 @@ int f_thread_status(lua_State *L)
 // thread_exit_status()
 // =================================================================
 
-int f_thread_exit_status(lua_State *L)
+int sat_thread_exit_status(lua_State *L)
 {
-    Factory *f = factory_check_alive(L, 1);
+    Satellite *f = satellite_check_alive(L, 1);
 
     lua_pushinteger(L, f->thread_exit_status);
 

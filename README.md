@@ -5,8 +5,6 @@
 ## What it is
 A C library for Lua 5.1 to 5.5. Each object it creates wraps a separate `lua_State` with its own memory and globals. You can run code in it directly or on its own thread, and copy values in and out.
 
-The module is currently named `factory`.
-
 ## Purpose & scope
 - Run several Lua scripts at the same time in one process.
 - Keep untrusted or crash-prone scripts away from your main state's globals.
@@ -35,9 +33,9 @@ cd build/bin/548
 
 ## Usage
 ```lua
-local factory = require("factory")
+local silo = require("lunarsilo")
 
-local sat = factory.new()
+local sat = silo.new()
 sat:openlibs()
 
 -- Runs on its own OS thread, in its own Lua state

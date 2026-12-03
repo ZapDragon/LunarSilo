@@ -17,6 +17,7 @@
 
 <!-- One line per change, newest first: C-id · timestamp · short title. -->
 
+- [C-015](#c-015) · 2026-12-03T01:06:31-08:00 · Renamed `factory` to `lunarsilo`
 - [C-014](#c-014) · 2026-12-02T22:05:04-08:00 · Current source, tests and build files committed (I-013)
 - [C-013](#c-013) · 2026-12-02T21:56:19-08:00 · Project docs completed
 - [C-012](#c-012) · 2026-12-02T21:54:34-08:00 · `pulltable()` memory overflow fixed (I-002)
@@ -37,6 +38,15 @@
 
 <!-- Full story per change, newest first. Each anchored by its C-id. May cite the
      T-/I-ids it completed or resolved. -->
+
+### <a id="c-015"></a>C-015 · 2026-12-03T01:06:31-08:00
+Renamed `factory` to `lunarsilo`: the module, its global, the library file, source files and C names. A `factory` object
+is now a `Satellite`. Method names are unchanged. (completes T-001)
+
+Code that still uses `require("factory")` keeps working with a `factory.lua` on the Lua path that contains
+`return require("lunarsilo")`. A satellite refuses to load either name through `openlib`.
+
+Verified: the compiled code is unchanged apart from names and messages (Lua 5.1.5, 5.2.4, 5.4.8 and 5.5.1), and all 210 tests pass.
 
 ### <a id="c-014"></a>C-014 · 2026-12-02T22:05:04-08:00
 The split source, tests and build files are committed. Until now git only had the old single-file version.

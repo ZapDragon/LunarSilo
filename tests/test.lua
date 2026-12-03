@@ -1,13 +1,13 @@
--- factory test script
-local factory = require("factory")
+-- lunarsilo test script
+local lunarsilo = require("lunarsilo")
 
-print("=== Factory Library Test ===")
+print("=== LunarSilo Library Test ===")
 print("Host Lua version: " .. _VERSION)
-print("Factory constants version: " .. factory.const.VERSION)
+print("LunarSilo constants version: " .. lunarsilo.const.VERSION)
 print()
 
 -- Create a new child state
-local child = factory.new()
+local child = lunarsilo.new()
 print("Created: " .. tostring(child))
 
 -- Open standard libraries in the child
@@ -106,7 +106,7 @@ print()
 
 -- === Multiple factories ===
 print("--- Multiple factories ---")
-local child2 = factory.new()
+local child2 = lunarsilo.new()
 child2:openlibs()
 
 child2:dostring([[ myVar = "I am child 2" ]])
@@ -119,7 +119,7 @@ print("child2.myVar = " .. tostring(child2:pull(-1)))
 child:pop()
 child2:pop()
 
-print("Open factories: " .. factory.list())
+print("Open factories: " .. lunarsilo.list())
 print()
 
 -- === Pull/Push convenience ===
@@ -135,13 +135,13 @@ print()
 
 -- === Constants ===
 print("--- Constants ---")
-print("TNIL      = " .. factory.const.TNIL)
-print("TBOOLEAN  = " .. factory.const.TBOOLEAN)
-print("TNUMBER   = " .. factory.const.TNUMBER)
-print("TSTRING   = " .. factory.const.TSTRING)
-print("TTABLE    = " .. factory.const.TTABLE)
-print("MULTRET   = " .. factory.const.MULTRET)
-print("VERSION   = " .. factory.const.VERSION)
+print("TNIL      = " .. lunarsilo.const.TNIL)
+print("TBOOLEAN  = " .. lunarsilo.const.TBOOLEAN)
+print("TNUMBER   = " .. lunarsilo.const.TNUMBER)
+print("TSTRING   = " .. lunarsilo.const.TSTRING)
+print("TTABLE    = " .. lunarsilo.const.TTABLE)
+print("MULTRET   = " .. lunarsilo.const.MULTRET)
+print("VERSION   = " .. lunarsilo.const.VERSION)
 print()
 
 -- === Cleanup ===
@@ -150,7 +150,7 @@ child2:close()
 print("Closed child2: " .. tostring(child2))
 child:close()
 print("Closed child1: " .. tostring(child))
-print("Open factories after close: " .. factory.list())
+print("Open factories after close: " .. lunarsilo.list())
 print()
 
 print("=== All tests passed! ===")

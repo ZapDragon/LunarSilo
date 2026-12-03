@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////
 //                                            //
-//      LUA FACTORY - factory_core.c          //
+//      LUNARSILO - silo_core.c               //
 //                                            //
 //   Author:                                  //
 //   Xylex Rayne - May 2026                   //
@@ -11,32 +11,32 @@
 //                                            //
 ////////////////////////////////////////////////
 
-#include "factory.h"
+#include "lunarsilo.h"
 
 // =================================================================
 // Lifecycle: close, __gc, __tostring
 // =================================================================
 
-int f_close(lua_State *L)
+int sat_close(lua_State *L)
 {
-    Factory *f = factory_get(L, 1);
+    Satellite *f = satellite_get(L, 1);
 
     if (!f->closed && f->L)
     {
         // Kill thread if running
-        if (f->thread_state == FACTORY_THREAD_RUNNING && f->thread_created)
+        if (f->thread_state == SILO_THREAD_RUNNING && f->thread_created)
         {
             f->kill_flag = 1;
-            factory_thread_join(f->thread);
+            silo_thread_join(f->thread);
             f->thread_created = 0;
         }
         else if (f->thread_created)
         {
-            factory_thread_join(f->thread);
+            silo_thread_join(f->thread);
             f->thread_created = 0;
         }
 
-        f->thread_state = FACTORY_THREAD_IDLE;
+        f->thread_state = SILO_THREAD_IDLE;
 
         if (f->thread_code)
         {
@@ -54,13 +54,13 @@ int f_close(lua_State *L)
 
         iobuf_free(&f->io_buf);
 
-        factory_mutex_destroy(&f->mutex);
+        silo_mutex_destroy(&f->mutex);
 
-        factory_mutex_destroy(&f->io_mutex);
+        silo_mutex_destroy(&f->io_mutex);
 
         if (f->ref > 0)
         {
-            lua_getglobal(L, "factory");
+            lua_getglobal(L, "lunarsilo");
 
             if (lua_istable(L, -1))
             {
@@ -69,7 +69,7 @@ int f_close(lua_State *L)
                 if (lua_istable(L, -1))
                 {
                     lua_pushnil(L);
-#ifdef FACTORY_HAS_GETI
+#ifdef SILO_HAS_GETI
                     lua_seti(L, -2, f->ref);
 #else
                     lua_rawseti(L, -2, f->ref);
@@ -88,15 +88,15 @@ int f_close(lua_State *L)
     return 0;
 }
 
-int f__gc(lua_State *L) { return f_close(L); }
+int sat__gc(lua_State *L) { return sat_close(L); }
 
-int f__tostring(lua_State *L)
+int sat__tostring(lua_State *L)
 {
-    Factory *f = factory_get(L, 1);
+    Satellite *f = satellite_get(L, 1);
 
     if (f->closed)
     {
-        lua_pushstring(L, "Factory (closed)");
+        lua_pushstring(L, "Satellite (closed)");
     }
     else
     {
@@ -104,12 +104,12 @@ int f__tostring(lua_State *L)
 
         switch (f->thread_state)
         {
-            case FACTORY_THREAD_RUNNING: { tstate = " thread:running"; break; }
-            case FACTORY_THREAD_DEAD:    { tstate = " thread:dead"; break; }
+            case SILO_THREAD_RUNNING: { tstate = " thread:running"; break; }
+            case SILO_THREAD_DEAD:    { tstate = " thread:dead"; break; }
             default:                     { tstate = ""; break; }
         }
 
-        lua_pushfstring(L, "Factory (%p) [stack: %d%s]", (void *)f->L, lua_gettop(f->L), tstate);
+        lua_pushfstring(L, "Satellite (%p) [stack: %d%s]", (void *)f->L, lua_gettop(f->L), tstate);
     }
 
     return 1;
@@ -119,28 +119,28 @@ int f__tostring(lua_State *L)
 // Constant accessors
 // 
 
-int f_registryindex(lua_State *L)
+int sat_registryindex(lua_State *L)
 {
-    (void)factory_check(L, 1);
+    (void)satellite_check(L, 1);
 
     lua_pushinteger(L, LUA_REGISTRYINDEX);
 
     return 1;
 }
 
-#ifdef FACTORY_HAS_FENV
-int f_globalsindex(lua_State *L)
+#ifdef SILO_HAS_FENV
+int sat_globalsindex(lua_State *L)
 {
-    (void)factory_check(L, 1);
+    (void)satellite_check(L, 1);
 
     lua_pushinteger(L, LUA_GLOBALSINDEX);
 
     return 1;
 }
 
-int f_environindex(lua_State *L)
+int sat_environindex(lua_State *L)
 {
-    (void)factory_check(L, 1);
+    (void)satellite_check(L, 1);
 
     lua_pushinteger(L, LUA_ENVIRONINDEX);
 
@@ -148,9 +148,9 @@ int f_environindex(lua_State *L)
 }
 #endif
 
-int f_multret(lua_State *L)
+int sat_multret(lua_State *L)
 {
-    (void)factory_check(L, 1);
+    (void)satellite_check(L, 1);
 
     lua_pushinteger(L, LUA_MULTRET);
 
@@ -161,7 +161,7 @@ int f_multret(lua_State *L)
 // Constants table
 // 
 
-static void factory_push_constants(lua_State *L)
+static void silo_push_constants(lua_State *L)
 {
     lua_newtable(L);
 
@@ -195,7 +195,7 @@ static void factory_push_constants(lua_State *L)
 
     // Pseudo-indices
     lua_pushinteger(L, LUA_REGISTRYINDEX);  lua_setfield(L, -2, "REGISTRYINDEX");
-#ifdef FACTORY_HAS_FENV
+#ifdef SILO_HAS_FENV
     lua_pushinteger(L, LUA_GLOBALSINDEX);   lua_setfield(L, -2, "GLOBALSINDEX");
     lua_pushinteger(L, LUA_ENVIRONINDEX);   lua_setfield(L, -2, "ENVIRONINDEX");
 #endif
@@ -205,7 +205,7 @@ static void factory_push_constants(lua_State *L)
     lua_pushinteger(L, LUA_NOREF);          lua_setfield(L, -2, "NOREF");
     lua_pushinteger(L, LUA_REFNIL);         lua_setfield(L, -2, "REFNIL");
 
-#ifdef FACTORY_HAS_ARITH
+#ifdef SILO_HAS_ARITH
     // Arithmetic ops
     lua_pushinteger(L, LUA_OPADD);          lua_setfield(L, -2, "OPADD");
     lua_pushinteger(L, LUA_OPSUB);          lua_setfield(L, -2, "OPSUB");
@@ -216,14 +216,14 @@ static void factory_push_constants(lua_State *L)
     lua_pushinteger(L, LUA_OPUNM);          lua_setfield(L, -2, "OPUNM");
 #endif
 
-#ifdef FACTORY_HAS_COMPARE
+#ifdef SILO_HAS_COMPARE
     // Compare ops
     lua_pushinteger(L, LUA_OPEQ);           lua_setfield(L, -2, "OPEQ");
     lua_pushinteger(L, LUA_OPLT);           lua_setfield(L, -2, "OPLT");
     lua_pushinteger(L, LUA_OPLE);           lua_setfield(L, -2, "OPLE");
 #endif
 
-#ifdef FACTORY_HAS_RIDX_GLOBALS
+#ifdef SILO_HAS_RIDX_GLOBALS
     // Registry indices
     lua_pushinteger(L, LUA_RIDX_MAINTHREAD); lua_setfield(L, -2, "RIDX_MAINTHREAD");
     lua_pushinteger(L, LUA_RIDX_GLOBALS);    lua_setfield(L, -2, "RIDX_GLOBALS");
@@ -239,220 +239,220 @@ static void factory_push_constants(lua_State *L)
 // Method registration table
 // 
 
-static const luaL_Reg factory_methods[] = {
+static const luaL_Reg silo_methods[] = {
 
     // stack
-    {"gettop",        f_gettop},
-    {"settop",        f_settop},
-    {"pushvalue",     f_pushvalue},
-    {"remove",        f_remove},
-    {"insert",        f_insert},
-    {"replace",       f_replace},
-#ifdef FACTORY_HAS_ROTATE
-    {"rotate",        f_rotate},
+    {"gettop",        sat_gettop},
+    {"settop",        sat_settop},
+    {"pushvalue",     sat_pushvalue},
+    {"remove",        sat_remove},
+    {"insert",        sat_insert},
+    {"replace",       sat_replace},
+#ifdef SILO_HAS_ROTATE
+    {"rotate",        sat_rotate},
 #endif
-#ifdef FACTORY_HAS_COPY
-    {"copy",          f_copy},
+#ifdef SILO_HAS_COPY
+    {"copy",          sat_copy},
 #endif
-    {"checkstack",    f_checkstack},
-    {"absindex",      f_absindex},
-    {"pop",           f_pop},
+    {"checkstack",    sat_checkstack},
+    {"absindex",      sat_absindex},
+    {"pop",           sat_pop},
 
     // type checking
-    {"isnumber",      f_isnumber},
-    {"isstring",      f_isstring},
-    {"iscfunction",   f_iscfunction},
-    {"isuserdata",    f_isuserdata},
-    {"isfunction",    f_isfunction},
-    {"istable",       f_istable},
-    {"isnil",         f_isnil},
-    {"isboolean",     f_isboolean},
-    {"isthread",      f_isthread},
-    {"islightuserdata", f_islightuserdata},
-    {"isnone",        f_isnone},
-    {"isnoneornil",   f_isnoneornil},
-#ifdef FACTORY_HAS_ISINTEGER
-    {"isinteger",     f_isinteger},
+    {"isnumber",      sat_isnumber},
+    {"isstring",      sat_isstring},
+    {"iscfunction",   sat_iscfunction},
+    {"isuserdata",    sat_isuserdata},
+    {"isfunction",    sat_isfunction},
+    {"istable",       sat_istable},
+    {"isnil",         sat_isnil},
+    {"isboolean",     sat_isboolean},
+    {"isthread",      sat_isthread},
+    {"islightuserdata", sat_islightuserdata},
+    {"isnone",        sat_isnone},
+    {"isnoneornil",   sat_isnoneornil},
+#ifdef SILO_HAS_ISINTEGER
+    {"isinteger",     sat_isinteger},
 #endif
-#ifdef FACTORY_HAS_ISYIELDABLE
-    {"isyieldable",   f_isyieldable},
+#ifdef SILO_HAS_ISYIELDABLE
+    {"isyieldable",   sat_isyieldable},
 #endif
 
     // access
-    {"type",          f_type},
-    {"typename",      f_typename},
-    {"typenameof",    f_typenameof},
-    {"tonumber",      f_tonumber},
-    {"tointeger",     f_tointeger},
-    {"toboolean",     f_toboolean},
-    {"tostring",      f_tostring},
-    {"tolstring",     f_tolstring},
-    {"rawlen",        f_rawlen},
-    {"topointer",     f_topointer},
-    {"rawequal",      f_rawequal},
-#ifdef FACTORY_HAS_EQUAL
-    {"equal",         f_equal},
-    {"lessthan",      f_lessthan},
+    {"type",          sat_type},
+    {"typename",      sat_typename},
+    {"typenameof",    sat_typenameof},
+    {"tonumber",      sat_tonumber},
+    {"tointeger",     sat_tointeger},
+    {"toboolean",     sat_toboolean},
+    {"tostring",      sat_tostring},
+    {"tolstring",     sat_tolstring},
+    {"rawlen",        sat_rawlen},
+    {"topointer",     sat_topointer},
+    {"rawequal",      sat_rawequal},
+#ifdef SILO_HAS_EQUAL
+    {"equal",         sat_equal},
+    {"lessthan",      sat_lessthan},
 #endif
-#ifdef FACTORY_HAS_COMPARE
-    {"compare",       f_compare},
+#ifdef SILO_HAS_COMPARE
+    {"compare",       sat_compare},
 #endif
 
     // push
-    {"pushnil",       f_pushnil},
-    {"pushnumber",    f_pushnumber},
-    {"pushinteger",   f_pushinteger},
-    {"pushstring",    f_pushstring},
-    {"pushboolean",   f_pushboolean},
-    {"pushthread",    f_pushthread},
+    {"pushnil",       sat_pushnil},
+    {"pushnumber",    sat_pushnumber},
+    {"pushinteger",   sat_pushinteger},
+    {"pushstring",    sat_pushstring},
+    {"pushboolean",   sat_pushboolean},
+    {"pushthread",    sat_pushthread},
 
     // table get
-    {"gettable",      f_gettable},
-    {"getfield",      f_getfield},
-    {"rawget",        f_rawget},
-    {"rawgeti",       f_rawgeti},
-#ifdef FACTORY_HAS_GETI
-    {"geti",          f_geti},
+    {"gettable",      sat_gettable},
+    {"getfield",      sat_getfield},
+    {"rawget",        sat_rawget},
+    {"rawgeti",       sat_rawgeti},
+#ifdef SILO_HAS_GETI
+    {"geti",          sat_geti},
 #endif
-#ifdef FACTORY_HAS_RAWGETP
-    {"rawgetp",       f_rawgetp},
+#ifdef SILO_HAS_RAWGETP
+    {"rawgetp",       sat_rawgetp},
 #endif
-    {"getglobal",     f_getglobal},
-    {"createtable",   f_createtable},
-    {"newtable",      f_newtable},
-    {"getmetatable",  f_getmetatable},
-#ifdef FACTORY_HAS_FENV
-    {"getfenv",       f_getfenv},
+    {"getglobal",     sat_getglobal},
+    {"createtable",   sat_createtable},
+    {"newtable",      sat_newtable},
+    {"getmetatable",  sat_getmetatable},
+#ifdef SILO_HAS_FENV
+    {"getfenv",       sat_getfenv},
 #endif
-#ifdef FACTORY_HAS_USERDATAUV
-    {"getiuservalue", f_getiuservalue},
+#ifdef SILO_HAS_USERDATAUV
+    {"getiuservalue", sat_getiuservalue},
 #endif
 
     // table set
-    {"settable",      f_settable},
-    {"setfield",      f_setfield},
-    {"rawset",        f_rawset},
-    {"rawseti",       f_rawseti},
-#ifdef FACTORY_HAS_GETI
-    {"seti",          f_seti},
+    {"settable",      sat_settable},
+    {"setfield",      sat_setfield},
+    {"rawset",        sat_rawset},
+    {"rawseti",       sat_rawseti},
+#ifdef SILO_HAS_GETI
+    {"seti",          sat_seti},
 #endif
-#ifdef FACTORY_HAS_RAWGETP
-    {"rawsetp",       f_rawsetp},
+#ifdef SILO_HAS_RAWGETP
+    {"rawsetp",       sat_rawsetp},
 #endif
-    {"setglobal",     f_setglobal},
-    {"setmetatable",  f_setmetatable},
-#ifdef FACTORY_HAS_FENV
-    {"setfenv",       f_setfenv},
+    {"setglobal",     sat_setglobal},
+    {"setmetatable",  sat_setmetatable},
+#ifdef SILO_HAS_FENV
+    {"setfenv",       sat_setfenv},
 #endif
-#ifdef FACTORY_HAS_USERDATAUV
-    {"setiuservalue", f_setiuservalue},
+#ifdef SILO_HAS_USERDATAUV
+    {"setiuservalue", sat_setiuservalue},
 #endif
 
     // arithmetic
-#ifdef FACTORY_HAS_ARITH
-    {"arith",         f_arith},
+#ifdef SILO_HAS_ARITH
+    {"arith",         sat_arith},
 #endif
 
     // load/call
-    {"call",          f_call},
-    {"pcall",         f_pcall},
-    {"loadstring",    f_loadstring},
-    {"loadfile",      f_loadfile},
-    {"dostring",      f_dostring},
-    {"dofile",        f_dofile},
+    {"call",          sat_call},
+    {"pcall",         sat_pcall},
+    {"loadstring",    sat_loadstring},
+    {"loadfile",      sat_loadfile},
+    {"dostring",      sat_dostring},
+    {"dofile",        sat_dofile},
 
     // coroutine / gc / misc
-    {"status",        f_status},
-    {"gc",            f_gc},
-    {"error",         f_error},
-    {"next",          f_next},
-    {"concat",        f_concat},
-#ifdef FACTORY_HAS_LEN
-    {"len",           f_len},
+    {"status",        sat_status},
+    {"gc",            sat_gc},
+    {"error",         sat_error},
+    {"next",          sat_next},
+    {"concat",        sat_concat},
+#ifdef SILO_HAS_LEN
+    {"len",           sat_len},
 #endif
-#ifdef FACTORY_HAS_STRINGTONUMBER
-    {"stringtonumber", f_stringtonumber},
+#ifdef SILO_HAS_STRINGTONUMBER
+    {"stringtonumber", sat_stringtonumber},
 #endif
-#ifdef FACTORY_HAS_TOCLOSE
-    {"toclose",       f_toclose},
+#ifdef SILO_HAS_TOCLOSE
+    {"toclose",       sat_toclose},
 #endif
-#ifdef FACTORY_HAS_CLOSESLOT
-    {"closeslot",     f_closeslot},
+#ifdef SILO_HAS_CLOSESLOT
+    {"closeslot",     sat_closeslot},
 #endif
 
     // debug
-    {"getupvalue",    f_getupvalue},
-    {"setupvalue",    f_setupvalue},
-#ifdef FACTORY_HAS_UPVALUEID
-    {"upvalueid",     f_upvalueid},
-    {"upvaluejoin",   f_upvaluejoin},
+    {"getupvalue",    sat_getupvalue},
+    {"setupvalue",    sat_setupvalue},
+#ifdef SILO_HAS_UPVALUEID
+    {"upvalueid",     sat_upvalueid},
+    {"upvaluejoin",   sat_upvaluejoin},
 #endif
 
     // auxiliary
-    {"openlibs",      f_openlibs},
-    {"openlib",       f_openlib},
-    {"repl",          f_repl},
-    {"ref",           f_ref},
-    {"unref",         f_unref},
-    {"newmetatable",  f_newmetatable},
-    {"getmetafield",  f_getmetafield},
-    {"callmeta",      f_callmeta},
-#ifdef FACTORY_HAS_TRACEBACK
-    {"traceback",     f_traceback},
+    {"openlibs",      sat_openlibs},
+    {"openlib",       sat_openlib},
+    {"repl",          sat_repl},
+    {"ref",           sat_ref},
+    {"unref",         sat_unref},
+    {"newmetatable",  sat_newmetatable},
+    {"getmetafield",  sat_getmetafield},
+    {"callmeta",      sat_callmeta},
+#ifdef SILO_HAS_TRACEBACK
+    {"traceback",     sat_traceback},
 #endif
-#ifdef FACTORY_HAS_VERSION
-    {"version",       f_version},
+#ifdef SILO_HAS_VERSION
+    {"version",       sat_version},
 #endif
-#ifdef FACTORY_HAS_WARNING
-    {"warning",       f_warning},
+#ifdef SILO_HAS_WARNING
+    {"warning",       sat_warning},
 #endif
 
     // cross-state
-    {"push",          f_push},
-    {"pull",          f_pull},
-    {"pullpop",       f_pullpop},
-    {"pulltable",     f_pulltable},
-    {"xmove",         f_xmove},
-    {"newuserdata",   f_newuserdata},
+    {"push",          sat_push},
+    {"pull",          sat_pull},
+    {"pullpop",       sat_pullpop},
+    {"pulltable",     sat_pulltable},
+    {"xmove",         sat_xmove},
+    {"newuserdata",   sat_newuserdata},
 
     // threading
-    {"start_thread",       f_start_thread},
-    {"join_thread",        f_join_thread},
-    {"reset_thread",       f_reset_thread},
-    {"thread_status",      f_thread_status},
-    {"thread_exit_status", f_thread_exit_status},
+    {"start_thread",       sat_start_thread},
+    {"join_thread",        sat_join_thread},
+    {"reset_thread",       sat_reset_thread},
+    {"thread_status",      sat_thread_status},
+    {"thread_exit_status", sat_thread_exit_status},
 
     // error log
-    {"errors",        f_errors},
-    {"error_count",   f_error_count},
-    {"clear_errors",  f_clear_errors},
+    {"errors",        sat_errors},
+    {"error_count",   sat_error_count},
+    {"clear_errors",  sat_clear_errors},
 
     // I/O control
-    {"iomode",        f_iomode},
-    {"output",        f_output},
-    {"clear_output",  f_clear_output},
+    {"iomode",        sat_iomode},
+    {"output",        sat_output},
+    {"clear_output",  sat_clear_output},
 
     // lifecycle
-    {"close",         f_close},
+    {"close",         sat_close},
 
     // constant accessors
-    {"registryindex", f_registryindex},
-#ifdef FACTORY_HAS_FENV
-    {"globalsindex",  f_globalsindex},
-    {"environindex",  f_environindex},
+    {"registryindex", sat_registryindex},
+#ifdef SILO_HAS_FENV
+    {"globalsindex",  sat_globalsindex},
+    {"environindex",  sat_environindex},
 #endif
-    {"multret",       f_multret},
+    {"multret",       sat_multret},
 
     {NULL, NULL}
 };
 
 // 
-// factory.new()
+// lunarsilo.new()
 // 
 
-static int factory_new(lua_State *L)
+static int silo_new(lua_State *L)
 {
-    Factory *f;
+    Satellite *f;
 
     lua_State *child;
 
@@ -462,16 +462,16 @@ static int factory_new(lua_State *L)
 
     if (!child) { return luaL_error(L, "failed to create new lua_State"); }
 
-    f = (Factory *)lua_newuserdata(L, sizeof(Factory));
+    f = (Satellite *)lua_newuserdata(L, sizeof(Satellite));
 
     f->L = child;
     f->closed = 0;
     f->ref = 0;
 
     // Threading init
-    factory_mutex_init(&f->mutex);
+    silo_mutex_init(&f->mutex);
 
-    f->thread_state = FACTORY_THREAD_IDLE;
+    f->thread_state = SILO_THREAD_IDLE;
     f->thread_created = 0;
     f->thread_code = NULL;
     f->thread_is_file = 0;
@@ -482,16 +482,16 @@ static int factory_new(lua_State *L)
     errlog_init(&f->errors);
 
     // I/O init
-    f->io_mode = FACTORY_IO_INHERIT;
+    f->io_mode = SILO_IO_INHERIT;
 
     iobuf_init(&f->io_buf);
 
-    factory_mutex_init(&f->io_mutex);
+    silo_mutex_init(&f->io_mutex);
 
-    luaL_setmetatable(L, FACTORY_METATABLE);
+    luaL_setmetatable(L, SATELLITE_METATABLE);
 
-    // Store in factory.open[]
-    lua_getglobal(L, "factory");
+    // Store in lunarsilo.open[]
+    lua_getglobal(L, "lunarsilo");
 
     if (lua_istable(L, -1))
     {
@@ -505,7 +505,7 @@ static int factory_new(lua_State *L)
 
             lua_pushvalue(L, -3);
 
-#ifdef FACTORY_HAS_GETI
+#ifdef SILO_HAS_GETI
             lua_seti(L, -2, ref);
 #else
             lua_rawseti(L, -2, ref);
@@ -521,14 +521,14 @@ static int factory_new(lua_State *L)
 }
 
 // 
-// factory.list()
+// lunarsilo.list()
 // 
 
-static int factory_list(lua_State *L)
+static int silo_list(lua_State *L)
 {
     int count = 0;
 
-    lua_getglobal(L, "factory");
+    lua_getglobal(L, "lunarsilo");
 
     if (lua_istable(L, -1))
     {
@@ -542,7 +542,7 @@ static int factory_list(lua_State *L)
 
             for (i = 1; i <= len; i++)
             {
-#ifdef FACTORY_HAS_GETI
+#ifdef SILO_HAS_GETI
                 lua_geti(L, -1, i);
 #else
                 lua_rawgeti(L, -1, i);
@@ -564,14 +564,14 @@ static int factory_list(lua_State *L)
 }
 
 // 
-// factory.closeall()
+// lunarsilo.closeall()
 // 
 
-static int factory_closeall(lua_State *L)
+static int silo_closeall(lua_State *L)
 {
     int closed = 0;
 
-    lua_getglobal(L, "factory");
+    lua_getglobal(L, "lunarsilo");
 
     if (lua_istable(L, -1))
     {
@@ -585,30 +585,30 @@ static int factory_closeall(lua_State *L)
 
             for (i = 1; i <= len; i++)
             {
-#ifdef FACTORY_HAS_GETI
+#ifdef SILO_HAS_GETI
                 lua_geti(L, -1, i);
 #else
                 lua_rawgeti(L, -1, i);
 #endif
                 if (!lua_isnil(L, -1))
                 {
-                    Factory *fobj = factory_get(L, -1);
+                    Satellite *fobj = satellite_get(L, -1);
 
                     if (!fobj->closed && fobj->L)
                     {
-                        if (fobj->thread_state == FACTORY_THREAD_RUNNING && fobj->thread_created)
+                        if (fobj->thread_state == SILO_THREAD_RUNNING && fobj->thread_created)
                         {
                             fobj->kill_flag = 1;
-                            factory_thread_join(fobj->thread);
+                            silo_thread_join(fobj->thread);
                             fobj->thread_created = 0;
                         }
                         else if (fobj->thread_created)
                         {
-                            factory_thread_join(fobj->thread);
+                            silo_thread_join(fobj->thread);
                             fobj->thread_created = 0;
                         }
 
-                        fobj->thread_state = FACTORY_THREAD_IDLE;
+                        fobj->thread_state = SILO_THREAD_IDLE;
 
                         if (fobj->thread_code)
                         {
@@ -626,16 +626,16 @@ static int factory_closeall(lua_State *L)
                         
                         iobuf_free(&fobj->io_buf);
                         
-                        factory_mutex_destroy(&fobj->mutex);
+                        silo_mutex_destroy(&fobj->mutex);
                         
-                        factory_mutex_destroy(&fobj->io_mutex);
+                        silo_mutex_destroy(&fobj->io_mutex);
 
                         closed++;
                     }
 
                     lua_pushnil(L);
 
-#ifdef FACTORY_HAS_GETI
+#ifdef SILO_HAS_GETI
                     lua_seti(L, -3, i);
 #else
                     lua_rawseti(L, -3, i);
@@ -660,24 +660,24 @@ static int factory_closeall(lua_State *L)
 // Module library table
 // 
 
-static const luaL_Reg factory_lib[] = {
-    {"new",      factory_new},
-    {"list",     factory_list},
-    {"closeall", factory_closeall},
+static const luaL_Reg silo_lib[] = {
+    {"new",      silo_new},
+    {"list",     silo_list},
+    {"closeall", silo_closeall},
     {NULL, NULL}
 };
 
 // 
-// luaopen_factory - module entry point
+// luaopen_lunarsilo - module entry point
 // 
 
 #if defined(_WIN32) || defined(_WIN64)
-#define FACTORY_EXPORT __declspec(dllexport)
+#define SILO_EXPORT __declspec(dllexport)
 #else
-#define FACTORY_EXPORT
+#define SILO_EXPORT
 #endif
 
-FACTORY_EXPORT int luaopen_factory(lua_State *L)
+SILO_EXPORT int luaopen_lunarsilo(lua_State *L)
 {
     // Version safety check: catch major.minor mismatches at load time
     const char *runtime_ver;
@@ -688,18 +688,18 @@ FACTORY_EXPORT int luaopen_factory(lua_State *L)
     
     lua_pop(L, 1);
     
-    if (runtime_ver && strcmp(runtime_ver, LUA_VERSION) != 0) { return luaL_error(L, "factory: Lua version mismatch - runtime: %s - required: %s - compiled: " LUA_RELEASE, runtime_ver, LUA_VERSION); }
+    if (runtime_ver && strcmp(runtime_ver, LUA_VERSION) != 0) { return luaL_error(L, "lunarsilo: Lua version mismatch - runtime: %s - required: %s - compiled: " LUA_RELEASE, runtime_ver, LUA_VERSION); }
 
-    luaL_newmetatable(L, FACTORY_METATABLE);
+    luaL_newmetatable(L, SATELLITE_METATABLE);
 
-    lua_pushcfunction(L, f__gc);
+    lua_pushcfunction(L, sat__gc);
     lua_setfield(L, -2, "__gc");
 
-    lua_pushcfunction(L, f__tostring);
+    lua_pushcfunction(L, sat__tostring);
     lua_setfield(L, -2, "__tostring");
 
     lua_newtable(L);
-    luaL_setfuncs(L, factory_methods, 0);
+    luaL_setfuncs(L, silo_methods, 0);
     lua_setfield(L, -2, "__index");
 
     lua_pushboolean(L, 0);
@@ -707,20 +707,20 @@ FACTORY_EXPORT int luaopen_factory(lua_State *L)
 
     lua_pop(L, 1);
 
-#ifdef FACTORY_USE_REGISTER
-    luaL_register(L, "factory", factory_lib);
+#ifdef SILO_USE_REGISTER
+    luaL_register(L, "lunarsilo", silo_lib);
 #else
-    luaL_newlib(L, factory_lib);
+    luaL_newlib(L, silo_lib);
 #endif
 
     lua_newtable(L);
     lua_setfield(L, -2, "open");
 
-    factory_push_constants(L);
+    silo_push_constants(L);
     lua_setfield(L, -2, "const");
 
     lua_pushvalue(L, -1);
-    lua_setglobal(L, "factory");
+    lua_setglobal(L, "lunarsilo");
 
     return 1;
 }

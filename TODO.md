@@ -8,4 +8,3 @@
      Next id = highest T ever used + 1, never reused. -->
 
 - **T-003** · 2026-12-02T21:56:19-08:00 · Add Lua 5.5.1 to the version list in `xmake.lua` (it ends at 5.5.0).
-- **T-001** · 2026-12-02T21:56:19-08:00 · Rename `factory` to `lunarsilo`, following the naming plan in `SiloPlan.md` (outside this repo, in `luaFactory/`).

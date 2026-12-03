@@ -1,7 +1,7 @@
--- factory threading test script
-local factory = require("factory")
+-- lunarsilo threading test script
+local lunarsilo = require("lunarsilo")
 
-print("=== Factory Threading Test ===")
+print("=== LunarSilo Threading Test ===")
 print("Host Lua version: " .. _VERSION)
 print()
 
@@ -9,7 +9,7 @@ print()
 -- Test 1: Basic thread execution
 -- ============================================================
 print("--- Test 1: Basic thread execution ---")
-local child = factory.new()
+local child = lunarsilo.new()
 child:openlibs()
 
 -- Set up some state before threading
@@ -165,7 +165,7 @@ print()
 -- Test 8: close() kills running thread
 -- ============================================================
 print("--- Test 8: close() kills thread ---")
-local child2 = factory.new()
+local child2 = lunarsilo.new()
 child2:openlibs()
 
 child2:start_thread([[
@@ -185,8 +185,8 @@ print()
 -- Test 9: Multiple threads on different factories
 -- ============================================================
 print("--- Test 9: Multiple concurrent threads ---")
-local a = factory.new()
-local b = factory.new()
+local a = lunarsilo.new()
+local b = lunarsilo.new()
 a:openlibs()
 b:openlibs()
 a:iomode("capture")
@@ -210,9 +210,9 @@ print()
 -- ============================================================
 print("--- Cleanup ---")
 child:close()
-print("Open factories: " .. factory.list())
-factory.closeall()
-print("After closeall: " .. factory.list())
+print("Open factories: " .. lunarsilo.list())
+lunarsilo.closeall()
+print("After closeall: " .. lunarsilo.list())
 
 print()
 print("=== All threading tests passed! ===")

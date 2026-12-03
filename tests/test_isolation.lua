@@ -1,7 +1,7 @@
--- test_isolation.lua - Prove that factory states are truly isolated
+-- test_isolation.lua - Prove that lunarsilo states are truly isolated
 
 local H = require('harness')
-local factory = require('factory')
+local lunarsilo = require('lunarsilo')
 
 
 -- ===================================================================
@@ -9,8 +9,8 @@ H.section("Isolation: Global Namespace")
 -- ===================================================================
 
 do
-    local a = factory.new()
-    local b = factory.new()
+    local a = lunarsilo.new()
+    local b = lunarsilo.new()
     a:openlibs()
     b:openlibs()
 
@@ -40,8 +40,8 @@ H.section("Isolation: Stack Independence")
 -- ===================================================================
 
 do
-    local a = factory.new()
-    local b = factory.new()
+    local a = lunarsilo.new()
+    local b = lunarsilo.new()
 
     -- Push different amounts onto each stack
     a:pushinteger(1)
@@ -68,8 +68,8 @@ H.section("Isolation: Library Loading")
 -- ===================================================================
 
 do
-    local with_libs = factory.new()
-    local without_libs = factory.new()
+    local with_libs = lunarsilo.new()
+    local without_libs = lunarsilo.new()
 
     with_libs:openlibs()
 
@@ -95,8 +95,8 @@ H.section("Isolation: Error Containment")
 -- ===================================================================
 
 do
-    local crasher = factory.new()
-    local bystander = factory.new()
+    local crasher = lunarsilo.new()
+    local bystander = lunarsilo.new()
     crasher:openlibs()
     bystander:openlibs()
 
@@ -136,7 +136,7 @@ do
     local states = {}
 
     for i = 1, NUM do
-        local s = factory.new()
+        local s = lunarsilo.new()
         s:openlibs()
         s:dostring(string.format("my_id = %d", i))
         s:dostring(string.format("my_data = string.rep('x', %d)", i * 100))
@@ -190,7 +190,7 @@ do
     local states = {}
 
     for i = 1, NUM do
-        local s = factory.new()
+        local s = lunarsilo.new()
         s:openlibs()
         states[i] = s
 

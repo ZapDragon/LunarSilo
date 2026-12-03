@@ -1,7 +1,7 @@
-factory = require('factory')
+lunarsilo = require('lunarsilo')
 
-STATE1 = factory.new()
-STATE2 = factory.new()
+STATE1 = lunarsilo.new()
+STATE2 = lunarsilo.new()
 
 STATE1:openlibs()
 STATE2:openlibs()

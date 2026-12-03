@@ -1,7 +1,7 @@
 -- test_threading.lua - Thread lifecycle, concurrency, error handling, kill
 
 local H = require('harness')
-local factory = require('factory')
+local lunarsilo = require('lunarsilo')
 
 
 -- ===================================================================
@@ -9,7 +9,7 @@ H.section("Threading: Lifecycle")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     H.ok("initial thread_status == idle", s:thread_status() == "idle")
@@ -37,7 +37,7 @@ H.section("Threading: Successful Execution")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Thread that does real work and stores a result
@@ -65,7 +65,7 @@ H.section("Threading: Error Handling")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Thread that errors
@@ -106,7 +106,7 @@ H.section("Threading: Sequential Reuse")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Run 5 threads in sequence on the same state
@@ -141,7 +141,7 @@ do
 
     -- Create states and start threads
     for i = 1, NUM do
-        local s = factory.new()
+        local s = lunarsilo.new()
         s:openlibs()
         states[i] = s
 
@@ -195,7 +195,7 @@ H.section("Threading: Kill via Close")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Start an infinite loop
@@ -207,12 +207,12 @@ do
     -- Close kills the thread via the kill hook
     s:close()
     H.ok("close on running thread doesn't hang", true)
-    H.ok("state is closed", tostring(s) == "Factory (closed)")
+    H.ok("state is closed", tostring(s) == "Satellite (closed)")
 end
 
 do
     -- Verify kill doesn't corrupt other states
-    local clean = factory.new()
+    local clean = lunarsilo.new()
     clean:openlibs()
     clean:dostring("alive = true")
     clean:getglobal("alive")
@@ -226,7 +226,7 @@ H.section("Threading: Error Recovery")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- First run: crashes

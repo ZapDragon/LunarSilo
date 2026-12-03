@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////
 //                                            //
-//      LUA FACTORY - factory_repl.c          //
+//      LUNARSILO - silo_repl.c               //
 //                                            //
 //   Author:                                  //
 //   Xylex Rayne - May 2026                   //
@@ -10,9 +10,9 @@
 //                                            //
 ////////////////////////////////////////////////
 
-#include "factory.h"
+#include "lunarsilo.h"
 
-static char *factory_repl_readline(const char *prompt)
+static char *silo_repl_readline(const char *prompt)
 {
     char buf[4096];
 
@@ -40,7 +40,7 @@ static char *factory_repl_readline(const char *prompt)
     return line;
 }
 
-static char *factory_repl_append(char *buf, const char *line)
+static char *silo_repl_append(char *buf, const char *line)
 {
     size_t blen = strlen(buf);
 
@@ -57,7 +57,7 @@ static char *factory_repl_append(char *buf, const char *line)
     return newbuf;
 }
 
-static int factory_repl_incomplete(lua_State *child)
+static int silo_repl_incomplete(lua_State *child)
 {
     size_t len;
 
@@ -76,11 +76,11 @@ static int factory_repl_incomplete(lua_State *child)
     return 0;
 }
 
-int f_repl(lua_State *L)
+int sat_repl(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
-    const char *prompt_base = luaL_optstring(L, 2, "factory:repl");
+    const char *prompt_base = luaL_optstring(L, 2, "satellite:repl");
 
     char prompt1[128], prompt2[128];
 
@@ -90,13 +90,13 @@ int f_repl(lua_State *L)
 
     snprintf(prompt2, sizeof(prompt2), "%s>> ", prompt_base);
 
-    fputs("Entering factory REPL (type 'exit' or Ctrl+D to return)\n", stdout);
+    fputs("Entering satellite REPL (type 'exit' or Ctrl+D to return)\n", stdout);
 
     fflush(stdout);
 
     for (;;)
     {
-        char *line = factory_repl_readline(prompt1);
+        char *line = silo_repl_readline(prompt1);
 
         char *chunk;
 
@@ -146,20 +146,20 @@ int f_repl(lua_State *L)
         }
 
         // Load the chunk
-#ifdef FACTORY_HAS_LOADBUFFERX
+#ifdef SILO_HAS_LOADBUFFERX
         status = luaL_loadbufferx(child, chunk, strlen(chunk), "=repl", NULL);
 #else
         status = luaL_loadbuffer(child, chunk, strlen(chunk), "=repl");
 #endif
 
         // Multiline handling
-        while (status != 0 && factory_repl_incomplete(child))
+        while (status != 0 && silo_repl_incomplete(child))
         {
             char *more;
 
             lua_pop(child, 1);
 
-            more = factory_repl_readline(prompt2);
+            more = silo_repl_readline(prompt2);
 
             if (!more)
             {
@@ -168,13 +168,13 @@ int f_repl(lua_State *L)
                 break;
             }
 
-            chunk = factory_repl_append(chunk, more);
+            chunk = silo_repl_append(chunk, more);
 
             free(more);
 
             if (!chunk) { status = -1; break; }
 
-#ifdef FACTORY_HAS_LOADBUFFERX
+#ifdef SILO_HAS_LOADBUFFERX
             status = luaL_loadbufferx(child, chunk, strlen(chunk), "=repl", NULL);
 #else
             status = luaL_loadbuffer(child, chunk, strlen(chunk), "=repl");
@@ -257,7 +257,7 @@ int f_repl(lua_State *L)
         free(chunk);
     }
 
-    fputs("Exiting factory REPL\n", stdout);
+    fputs("Exiting satellite REPL\n", stdout);
 
     fflush(stdout);
 

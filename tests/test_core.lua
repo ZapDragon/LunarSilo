@@ -1,7 +1,7 @@
 -- test_core.lua - Lifecycle, stack operations, types, tables, constants, code execution
 
 local H = require('harness')
-local factory = require('factory')
+local lunarsilo = require('lunarsilo')
 
 
 -- ===================================================================
@@ -9,50 +9,50 @@ H.section("Core: Lifecycle")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     H.ok("new() returns userdata", type(s) == "userdata")
-    H.ok("tostring shows Factory + pointer", tostring(s):match("^Factory %(") ~= nil, tostring(s))
+    H.ok("tostring shows Satellite + pointer", tostring(s):match("^Satellite %(") ~= nil, tostring(s))
     H.ok("tostring includes stack count", tostring(s):match("%[stack: %d+%]") ~= nil)
     H.ok("fresh state gettop == 0", s:gettop() == 0)
     s:close()
-    H.ok("tostring after close", tostring(s) == "Factory (closed)")
+    H.ok("tostring after close", tostring(s) == "Satellite (closed)")
 end
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:close()
     s:close()
     H.ok("double close doesn't crash", true)
 end
 
 do
-    factory.closeall()
-    local s1 = factory.new()
-    local s2 = factory.new()
-    H.ok("factory.list() tracks open states", factory.list() == 2, tostring(factory.list()))
+    lunarsilo.closeall()
+    local s1 = lunarsilo.new()
+    local s2 = lunarsilo.new()
+    H.ok("lunarsilo.list() tracks open states", lunarsilo.list() == 2, tostring(lunarsilo.list()))
     s1:close()
-    H.ok("list decrements on close", factory.list() == 1)
+    H.ok("list decrements on close", lunarsilo.list() == 1)
     s2:close()
 end
 
 do
-    factory.closeall()
-    local s1 = factory.new()
-    local s2 = factory.new()
-    local s3 = factory.new()
-    local closed = factory.closeall()
+    lunarsilo.closeall()
+    local s1 = lunarsilo.new()
+    local s2 = lunarsilo.new()
+    local s3 = lunarsilo.new()
+    local closed = lunarsilo.closeall()
     H.ok("closeall returns count", closed == 3, tostring(closed))
-    H.ok("list == 0 after closeall", factory.list() == 0)
+    H.ok("list == 0 after closeall", lunarsilo.list() == 0)
 end
 
 do
     for i = 1, 20 do
-        factory.new()
+        lunarsilo.new()
     end
     collectgarbage("collect")
     collectgarbage("collect")
     H.ok("GC of 20 unreferenced states", true)
-    factory.closeall()
+    lunarsilo.closeall()
 end
 
 
@@ -61,7 +61,7 @@ H.section("Core: Stack Operations")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
 
     s:pushnil()
     H.ok("pushnil: gettop == 1", s:gettop() == 1)
@@ -120,24 +120,24 @@ H.section("Core: Type Checking")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
 
     s:pushnil()
     H.ok("isnil on nil", s:isnil(-1))
-    H.ok("type() == TNIL", s:type(-1) == factory.const.TNIL)
-    H.ok("typename(TNIL) == 'nil'", s:typename(factory.const.TNIL) == "nil")
+    H.ok("type() == TNIL", s:type(-1) == lunarsilo.const.TNIL)
+    H.ok("typename(TNIL) == 'nil'", s:typename(lunarsilo.const.TNIL) == "nil")
 
     s:pushboolean(false)
     H.ok("isboolean on false", s:isboolean(-1))
-    H.ok("type() == TBOOLEAN", s:type(-1) == factory.const.TBOOLEAN)
+    H.ok("type() == TBOOLEAN", s:type(-1) == lunarsilo.const.TBOOLEAN)
 
     s:pushnumber(0)
     H.ok("isnumber on 0", s:isnumber(-1))
-    H.ok("type() == TNUMBER", s:type(-1) == factory.const.TNUMBER)
+    H.ok("type() == TNUMBER", s:type(-1) == lunarsilo.const.TNUMBER)
 
     s:pushstring("")
     H.ok("isstring on empty string", s:isstring(-1))
-    H.ok("type() == TSTRING", s:type(-1) == factory.const.TSTRING)
+    H.ok("type() == TSTRING", s:type(-1) == lunarsilo.const.TSTRING)
     H.ok("rawlen of empty string == 0", s:rawlen(-1) == 0)
 
     s:pushstring("abc")
@@ -145,7 +145,7 @@ do
 
     s:newtable()
     H.ok("istable on newtable", s:istable(-1))
-    H.ok("type() == TTABLE", s:type(-1) == factory.const.TTABLE)
+    H.ok("type() == TTABLE", s:type(-1) == lunarsilo.const.TTABLE)
 
     -- isnone / isnoneornil on invalid index
     H.ok("isnone on invalid index", s:isnone(999))
@@ -166,7 +166,7 @@ H.section("Core: Table Operations")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- newtable + setfield/getfield
@@ -220,21 +220,21 @@ H.section("Core: Constants")
 -- ===================================================================
 
 do
-    H.ok("const table exists", type(factory.const) == "table")
-    H.ok("VERSION is string", type(factory.const.VERSION) == "string")
-    H.ok("RELEASE is string", type(factory.const.RELEASE) == "string")
-    H.ok("VERSION_NUM is number", type(factory.const.VERSION_NUM) == "number")
+    H.ok("const table exists", type(lunarsilo.const) == "table")
+    H.ok("VERSION is string", type(lunarsilo.const.VERSION) == "string")
+    H.ok("RELEASE is string", type(lunarsilo.const.RELEASE) == "string")
+    H.ok("VERSION_NUM is number", type(lunarsilo.const.VERSION_NUM) == "number")
 
-    H.ok("TNIL == 0", factory.const.TNIL == 0)
-    H.ok("TBOOLEAN == 1", factory.const.TBOOLEAN == 1)
-    H.ok("TNUMBER == 3", factory.const.TNUMBER == 3)
-    H.ok("TSTRING == 4", factory.const.TSTRING == 4)
-    H.ok("TTABLE == 5", factory.const.TTABLE == 5)
-    H.ok("TFUNCTION == 6", factory.const.TFUNCTION == 6)
+    H.ok("TNIL == 0", lunarsilo.const.TNIL == 0)
+    H.ok("TBOOLEAN == 1", lunarsilo.const.TBOOLEAN == 1)
+    H.ok("TNUMBER == 3", lunarsilo.const.TNUMBER == 3)
+    H.ok("TSTRING == 4", lunarsilo.const.TSTRING == 4)
+    H.ok("TTABLE == 5", lunarsilo.const.TTABLE == 5)
+    H.ok("TFUNCTION == 6", lunarsilo.const.TFUNCTION == 6)
 
-    H.ok("REGISTRYINDEX is negative", factory.const.REGISTRYINDEX < 0)
-    H.ok("MULTRET == -1", factory.const.MULTRET == -1)
-    H.ok("OK == 0", factory.const.OK == 0)
+    H.ok("REGISTRYINDEX is negative", lunarsilo.const.REGISTRYINDEX < 0)
+    H.ok("MULTRET == -1", lunarsilo.const.MULTRET == -1)
+    H.ok("OK == 0", lunarsilo.const.OK == 0)
 end
 
 
@@ -243,7 +243,7 @@ H.section("Core: Code Execution")
 -- ===================================================================
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- dostring success

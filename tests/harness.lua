@@ -1,4 +1,4 @@
--- harness.lua - Test framework for luaFactory
+-- harness.lua - Test framework for LunarSilo
 --
 -- Provides ok/warn/section/summary for structured test output.
 -- Shared instance across all test files via require caching.

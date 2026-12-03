@@ -1,121 +1,121 @@
 /*
-** factory_access.c - Type checking and value access methods
+** silo_access.c - Type checking and value access methods
 */
 
-#include "factory.h"
+#include "lunarsilo.h"
 
-int f_isnumber(lua_State *L)
+int sat_isnumber(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isnumber(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isstring(lua_State *L)
+int sat_isstring(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isstring(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_iscfunction(lua_State *L)
+int sat_iscfunction(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_iscfunction(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isuserdata(lua_State *L)
+int sat_isuserdata(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isuserdata(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isfunction(lua_State *L)
+int sat_isfunction(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isfunction(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_istable(lua_State *L)
+int sat_istable(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_istable(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isnil(lua_State *L)
+int sat_isnil(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isnil(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isboolean(lua_State *L)
+int sat_isboolean(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isboolean(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isthread(lua_State *L)
+int sat_isthread(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isthread(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_islightuserdata(lua_State *L)
+int sat_islightuserdata(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_islightuserdata(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isnone(lua_State *L)
+int sat_isnone(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isnone(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_isnoneornil(lua_State *L)
+int sat_isnoneornil(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isnoneornil(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-#ifdef FACTORY_HAS_ISINTEGER
-int f_isinteger(lua_State *L)
+#ifdef SILO_HAS_ISINTEGER
+int sat_isinteger(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isinteger(f->L, (int)luaL_checkinteger(L, 2)));
 
@@ -123,10 +123,10 @@ int f_isinteger(lua_State *L)
 }
 #endif
 
-#ifdef FACTORY_HAS_ISYIELDABLE
-int f_isyieldable(lua_State *L)
+#ifdef SILO_HAS_ISYIELDABLE
+int sat_isyieldable(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_isyieldable(f->L));
 
@@ -134,27 +134,27 @@ int f_isyieldable(lua_State *L)
 }
 #endif
 
-int f_type(lua_State *L)
+int sat_type(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushinteger(L, lua_type(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_typename(lua_State *L)
+int sat_typename(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushstring(L, lua_typename(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_typenameof(lua_State *L)
+int sat_typenameof(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
@@ -163,13 +163,13 @@ int f_typenameof(lua_State *L)
     return 1;
 }
 
-int f_tonumber(lua_State *L)
+int sat_tonumber(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
-#ifdef FACTORY_HAS_LOADBUFFERX
+#ifdef SILO_HAS_LOADBUFFERX
     int isnum;
 
     lua_Number n = lua_tonumberx(f->L, idx, &isnum);
@@ -185,13 +185,13 @@ int f_tonumber(lua_State *L)
     return 1;
 }
 
-int f_tointeger(lua_State *L)
+int sat_tointeger(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     int idx = (int)luaL_checkinteger(L, 2);
 
-#ifdef FACTORY_HAS_LOADBUFFERX
+#ifdef SILO_HAS_LOADBUFFERX
     int isnum;
 
     lua_Integer n = lua_tointegerx(f->L, idx, &isnum);
@@ -206,18 +206,18 @@ int f_tointeger(lua_State *L)
     return 1;
 }
 
-int f_toboolean(lua_State *L)
+int sat_toboolean(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_toboolean(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_tostring(lua_State *L)
+int sat_tostring(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     size_t len;
 
@@ -229,9 +229,9 @@ int f_tostring(lua_State *L)
     return 1;
 }
 
-int f_tolstring(lua_State *L)
+int sat_tolstring(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     size_t len;
 
@@ -250,18 +250,18 @@ int f_tolstring(lua_State *L)
     return 1;
 }
 
-int f_rawlen(lua_State *L)
+int sat_rawlen(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushinteger(L, (lua_Integer)lua_rawlen(f->L, (int)luaL_checkinteger(L, 2)));
 
     return 1;
 }
 
-int f_topointer(lua_State *L)
+int sat_topointer(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     const void *p = lua_topointer(f->L, (int)luaL_checkinteger(L, 2));
 
@@ -281,19 +281,19 @@ int f_topointer(lua_State *L)
     return 1;
 }
 
-#ifdef FACTORY_HAS_EQUAL
-int f_equal(lua_State *L)
+#ifdef SILO_HAS_EQUAL
+int sat_equal(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_equal(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3)));
 
     return 1;
 }
 
-int f_lessthan(lua_State *L)
+int sat_lessthan(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_lessthan(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3)));
 
@@ -301,19 +301,19 @@ int f_lessthan(lua_State *L)
 }
 #endif
 
-int f_rawequal(lua_State *L)
+int sat_rawequal(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_rawequal(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3)));
 
     return 1;
 }
 
-#ifdef FACTORY_HAS_COMPARE
-int f_compare(lua_State *L)
+#ifdef SILO_HAS_COMPARE
+int sat_compare(lua_State *L)
 {
-    Factory *f = factory_check(L, 1);
+    Satellite *f = satellite_check(L, 1);
 
     lua_pushboolean(L, lua_compare(f->L, (int)luaL_checkinteger(L, 2), (int)luaL_checkinteger(L, 3), (int)luaL_checkinteger(L, 4)));
 

@@ -1,10 +1,10 @@
--- test_showcase.lua - Demonstrations of factory patterns and capabilities
+-- test_showcase.lua - Demonstrations of lunarsilo patterns and capabilities
 --
 -- These tests double as examples of real-world usage patterns.
 -- Each showcase is self-contained and demonstrates a distinct capability.
 
 local H = require('harness')
-local factory = require('factory')
+local lunarsilo = require('lunarsilo')
 
 
 -- ===================================================================
@@ -37,7 +37,7 @@ do
     ]]
 
     -- Sequential: one state, full range
-    local seq = factory.new()
+    local seq = lunarsilo.new()
     seq:openlibs()
     local t0 = os.clock()
     seq:start_thread(string.format(prime_code, 1, RANGE))
@@ -57,7 +57,7 @@ do
 
     local t1 = os.clock()
     for i = 1, WORKERS do
-        local s = factory.new()
+        local s = lunarsilo.new()
         s:openlibs()
         local lo = (i - 1) * chunk + 1
         local hi = (i == WORKERS) and RANGE or (i * chunk)
@@ -96,7 +96,7 @@ H.section("Showcase: Watchdog Pattern")
 -- This demonstrates the kill_flag + debug hook mechanism.
 
 do
-    local worker = factory.new()
+    local worker = lunarsilo.new()
     worker:openlibs()
     worker:iomode("capture")
 
@@ -146,7 +146,7 @@ H.section("Showcase: Error Recovery Pipeline")
 -- diagnostic tool.
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
 
     -- Attempt 1: bad config causes failure
@@ -195,7 +195,7 @@ H.section("Showcase: Progress Reporting")
 -- was tracked.
 
 do
-    local s = factory.new()
+    local s = lunarsilo.new()
     s:openlibs()
     s:iomode("capture")
 
@@ -246,7 +246,7 @@ do
 
     -- Initialize pool
     for i = 1, POOL_SIZE do
-        local s = factory.new()
+        local s = lunarsilo.new()
         s:openlibs()
         s:iomode("capture")
         pool[i] = { state = s, busy = false }

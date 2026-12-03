@@ -1,7 +1,7 @@
 --
--- xmake.lua - Build configuration for luaFactory
+-- xmake.lua - Build configuration for LunarSilo
 --
--- Builds factory as a shared library (.so/.dll) against
+-- Builds lunarsilo as a shared library (.so/.dll) against
 -- one or more Lua versions. Lua sources are downloaded
 -- and compiled automatically.
 --
@@ -16,7 +16,7 @@
 -- Run 'xmake help' for full project-specific usage information.
 --
 
-set_project("luaFactory")
+set_project("LunarSilo")
 set_version("0.1.0")
 set_xmakever("2.7.0")
 
@@ -56,20 +56,20 @@ option("build_lua")
     set_description("Also build the Lua interpreter and shared library")
 option_end()
 
--- Factory source files
-local FACTORY_SOURCES = {
-    "src/factory_core.c",
-    "src/factory_stack.c",
-    "src/factory_access.c",
-    "src/factory_push.c",
-    "src/factory_table.c",
-    "src/factory_call.c",
-    "src/factory_debug.c",
-    "src/factory_xfer.c",
-    "src/factory_thread.c",
-    "src/factory_io.c",
-    "src/factory_openlib.c",
-    "src/factory_repl.c",
+-- LunarSilo source files
+local SILO_SOURCES = {
+    "src/silo_core.c",
+    "src/silo_stack.c",
+    "src/silo_access.c",
+    "src/silo_push.c",
+    "src/silo_table.c",
+    "src/silo_call.c",
+    "src/silo_debug.c",
+    "src/silo_xfer.c",
+    "src/silo_thread.c",
+    "src/silo_io.c",
+    "src/silo_openlib.c",
+    "src/silo_repl.c",
 }
 
 -- =================================================================
@@ -277,11 +277,11 @@ function add_lua_exe_target(version)
 end
 
 -- =================================================================
--- Factory shared library target
+-- LunarSilo shared library target
 -- =================================================================
 
-function add_factory_target(version)
-    local safename = "factory_" .. version:gsub("%.", "_")
+function add_silo_target(version)
+    local safename = "lunarsilo_" .. version:gsub("%.", "_")
     local luasrcdir = path.join("luaSrc", "lua-" .. version, "src")
     local ext = get_shared_ext()
     local link_mode = get_link_mode()
@@ -291,12 +291,12 @@ function add_factory_target(version)
     target(safename)
         set_kind("shared")
         set_targetdir(outdir)
-        set_objectdir(path.join("build", "obj", "factory_" .. version_dir(version)))
+        set_objectdir(path.join("build", "obj", "lunarsilo_" .. version_dir(version)))
 
-        set_filename("factory." .. ext)
+        set_filename("lunarsilo." .. ext)
 
-        -- Add all factory sources
-        for _, src in ipairs(FACTORY_SOURCES) do
+        -- Add all lunarsilo sources
+        for _, src in ipairs(SILO_SOURCES) do
             add_files(src)
         end
 
@@ -343,8 +343,8 @@ local function add_targets(version)
     local build_lua = get_config("build_lua")
     local link_mode = get_link_mode()
 
-    -- On Windows dynamic mode, factory needs the lua shared lib to link against.
-    -- The shared lib is always output to the version folder since factory needs it at runtime too.
+    -- On Windows dynamic mode, lunarsilo needs the lua shared lib to link against.
+    -- The shared lib is always output to the version folder since lunarsilo needs it at runtime too.
     local need_lua_shared = (is_host("windows") and link_mode == "dynamic")
 
     if build_lua or need_lua_shared then
@@ -355,7 +355,7 @@ local function add_targets(version)
         add_lua_exe_target(version)
     end
 
-    add_factory_target(version)
+    add_silo_target(version)
 end
 
 -- =================================================================
@@ -403,7 +403,7 @@ task("help")
     set_category("plugin")
     set_menu {
         usage = "xmake help",
-        description = "Show luaFactory build options and usage",
+        description = "Show LunarSilo build options and usage",
     }
     on_run(function ()
         local versions_by_minor = {}
@@ -416,7 +416,7 @@ task("help")
         end
 
         print("")
-        print("luaFactory Build System")
+        print("LunarSilo Build System")
         print("=======================")
         print("")
         print("Usage:")
@@ -430,18 +430,18 @@ task("help")
         print("                          All:      --lua_version=all")
         print("                          Latest:   --lua_version=latest (latest patch per minor)")
         print("")
-        print("  --lua_link=MODE         Link mode for factory (default: dynamic)")
+        print("  --lua_link=MODE         Link mode for lunarsilo (default: dynamic)")
         print("                          dynamic — smaller binary, needs lua shared lib at runtime")
-        print("                          static  — self-contained, lua baked into factory")
+        print("                          static  — self-contained, lua baked into lunarsilo")
         print("")
         print("  --build_lua=y           Also build the Lua interpreter and shared library")
-        print("                          Off by default. Only factory is built unless this is set.")
+        print("                          Off by default. Only lunarsilo is built unless this is set.")
         print("                          On Windows dynamic mode, the lua shared lib is always built")
-        print("                          since factory needs it to link against.")
+        print("                          since lunarsilo needs it to link against.")
         print("")
         print("Output layout:")
         print("  build/bin/<VER>/        One folder per version (3-digit, e.g. 548)")
-        print("    factory.dll (.so)     The factory C module")
+        print("    lunarsilo.dll (.so)     The lunarsilo C module")
         print("    lua.exe               Lua interpreter       (--build_lua only)")
         print("    lua54.dll (.so)       Lua shared library     (--build_lua or Windows dynamic)")
         print("")
