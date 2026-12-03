@@ -70,6 +70,7 @@ local SILO_SOURCES = {
     "src/silo_io.c",
     "src/silo_openlib.c",
     "src/silo_repl.c",
+    "src/silo_api.c",
 }
 
 -- =================================================================

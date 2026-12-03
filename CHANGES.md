@@ -17,6 +17,7 @@
 
 <!-- One line per change, newest first: C-id · timestamp · short title. -->
 
+- [C-017](#c-017) · 2026-12-03T03:45:31-08:00 · Short method list, `set`/`get`, and `sat.lua_api`
 - [C-016](#c-016) · 2026-12-03T03:29:42-08:00 · Stack mistakes raise errors instead of damaging memory (I-014)
 - [C-015](#c-015) · 2026-12-03T01:06:31-08:00 · Renamed `factory` to `lunarsilo`
 - [C-014](#c-014) · 2026-12-02T22:05:04-08:00 · Current source, tests and build files committed (I-013)
@@ -39,6 +40,18 @@
 
 <!-- Full story per change, newest first. Each anchored by its C-id. May cite the
      T-/I-ids it completed or resolved. -->
+
+### <a id="c-017"></a>C-017 · 2026-12-03T03:45:31-08:00
+Satellites list about 20 everyday methods instead of 120.
+- New: `set`, `get` (by path, tables copied), `retire`, `silo.new(name)` and `silo.constellation`.
+- `launch`, `join`, `status`, `exit_status`, `reset` and `detonate` replace `start_thread`, `join_thread`, `thread_status`,
+  `thread_exit_status`, `reset_thread` and `close`.
+- The Lua C API is in `sat.lua_api`. It is not listed while the thread runs.
+- Old names still work but aren't listed. **Exception:** `sat:status()` is now the thread status; the C API function of that
+  name is `sat.lua_api:status()`.
+
+Verified: 268 tests on Lua 5.1.5, 5.2.4, 5.3.6, 5.4.8 and 5.5.1 (Windows x86_64), and on 5.1.5 and 5.4.8 under
+AddressSanitizer (Debian 13).
 
 ### <a id="c-016"></a>C-016 · 2026-12-03T03:29:42-08:00
 Stack mistakes raise normal errors instead of damaging memory. (resolves I-014, I-015 and I-016)

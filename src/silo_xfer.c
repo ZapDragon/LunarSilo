@@ -162,7 +162,7 @@ int sat_xmove(lua_State *L)
 {
     Satellite *f1 = satellite_check(L, 1);
     
-    Satellite *f2 = (Satellite *)luaL_checkudata(L, 2, SATELLITE_METATABLE);
+    Satellite *f2 = satellite_get(L, 2);
     
     int n;
     

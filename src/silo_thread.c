@@ -99,7 +99,7 @@ int sat_start_thread(lua_State *L)
 
     if (f->thread_state == SILO_THREAD_RUNNING) { return luaL_error(L, "satellite thread is already running"); }
 
-    if (f->thread_state == SILO_THREAD_DEAD) { return luaL_error(L, "satellite thread has crashed; call :reset_thread() first"); }
+    if (f->thread_state == SILO_THREAD_DEAD) { return luaL_error(L, "satellite thread has crashed; call :reset() first"); }
 
     satellite_room(L, f, 1);
 
@@ -166,6 +166,8 @@ int sat_start_thread(lua_State *L)
 
     f->thread_created = 1;
 
+    satellite_show_api(L, 1, 0);
+
     lua_pushboolean(L, 1);
 
     return 1;
@@ -185,6 +187,8 @@ int sat_join_thread(lua_State *L)
 
         f->thread_created = 0;
     }
+
+    satellite_show_api(L, 1, 1);
 
     lua_pushinteger(L, f->thread_exit_status);
 
@@ -239,6 +243,8 @@ int sat_thread_status(lua_State *L)
     state = f->thread_state;
 
     silo_mutex_unlock(&f->mutex);
+
+    if (state != SILO_THREAD_RUNNING) { satellite_show_api(L, 1, 1); }
 
     switch (state)
     {

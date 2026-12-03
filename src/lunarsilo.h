@@ -291,7 +291,16 @@ static void iobuf_free(SatelliteIOBuffer *buf)
 // Satellite userdata type
 // =========================================================
 
-#define SATELLITE_METATABLE "Satellite"
+#define SILO_API_METATABLE "Satellite.lua_api"
+
+// Both kinds of object carry a marker in their metatable, under the address of silo_marker
+extern const char silo_marker;
+
+#define SILO_KIND_SATELLITE 1
+#define SILO_KIND_API       2
+
+// Longest satellite name, including the terminator
+#define SILO_NAME_SIZE 64
 
 // I/O modes
 #define SILO_IO_INHERIT 0
@@ -311,8 +320,9 @@ typedef struct Satellite Satellite;
 struct Satellite
 {
     lua_State *L;             // the child state
+    char name[SILO_NAME_SIZE]; // optional, empty if not set
     int closed;               // 1 if already closed
-    int ref;                  // reference in lunarsilo.open (1-based index)
+    int ref;                  // reference in lunarsilo.constellation (1-based index)
 
     // Threading
     silo_thread_t thread;  // thread handle
@@ -337,16 +347,43 @@ struct Satellite
 // Satellite check helpers
 // =========================================================
 
+// Get the Satellite* from a satellite or its lua_api, without any checks (for __gc, __tostring)
+static Satellite *satellite_get(lua_State *L, int arg)
+{
+    void *p = lua_touserdata(L, arg);
+
+    if (p && lua_getmetatable(L, arg))
+    {
+        int kind;
+
+        lua_pushlightuserdata(L, (void *)&silo_marker);
+
+        lua_rawget(L, -2);
+
+        kind = (int)lua_tointeger(L, -1);
+
+        lua_pop(L, 2);
+
+        if (kind == SILO_KIND_SATELLITE) { return (Satellite *)p; }
+
+        if (kind == SILO_KIND_API) { return *(Satellite **)p; }
+    }
+
+    luaL_argerror(L, arg, "Satellite expected");
+
+    return NULL;
+}
+
 // Get the Satellite*, error if closed or thread busy
 static Satellite *satellite_check(lua_State *L, int arg)
 {
-    Satellite *f = (Satellite *)luaL_checkudata(L, arg, SATELLITE_METATABLE);
+    Satellite *f = satellite_get(L, arg);
 
     if (f->closed) { luaL_error(L, "attempt to use a closed satellite"); }
 
     if (f->thread_state == SILO_THREAD_RUNNING) { luaL_error(L, "cannot access satellite while thread is running"); }
 
-    if (f->thread_state == SILO_THREAD_DEAD) { luaL_error(L, "satellite thread has crashed; call :reset_thread() or :close()"); }
+    if (f->thread_state == SILO_THREAD_DEAD) { luaL_error(L, "satellite thread has crashed; call :reset() or :retire()"); }
 
     // Headroom for what the functions push themselves
     lua_checkstack(f->L, LUA_MINSTACK);
@@ -354,16 +391,10 @@ static Satellite *satellite_check(lua_State *L, int arg)
     return f;
 }
 
-// Get the Satellite* without any checks (for __gc, __tostring)
-static Satellite *satellite_get(lua_State *L, int arg)
-{
-    return (Satellite *)luaL_checkudata(L, arg, SATELLITE_METATABLE);
-}
-
 // Get Satellite* checking only for closed (not thread state)
 static Satellite *satellite_check_alive(lua_State *L, int arg)
 {
-    Satellite *f = (Satellite *)luaL_checkudata(L, arg, SATELLITE_METATABLE);
+    Satellite *f = satellite_get(L, arg);
 
     if (f->closed) { luaL_error(L, "attempt to use a closed satellite"); }
 
@@ -898,6 +929,10 @@ int sat_repl(lua_State *L);
 
 // silo_core.c
 int sat_close(lua_State *L);
+int sat_retire(lua_State *L);
+int sat_set(lua_State *L);
+int sat_get(lua_State *L);
+void satellite_show_api(lua_State *L, int arg, int show);
 int sat__gc(lua_State *L);
 int sat__tostring(lua_State *L);
 int sat_registryindex(lua_State *L);
