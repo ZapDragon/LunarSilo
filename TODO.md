@@ -7,4 +7,6 @@
      Defects go to ISSUES.md, not here (they may later spawn a task here).
      Next id = highest T ever used + 1, never reused. -->
 
-- **T-003** · 2026-12-02T21:56:19-08:00 · Add Lua 5.5.1 to the version list in `xmake.lua` (it ends at 5.5.0).
+- **T-005** · 2026-12-12T10:39:19-08:00 · Test-build each supported Lua version with the shared xmake rules, which replaced `--lua_version=all` (C-019). 5.1.5 first: the production bot runs it on Debian 13 x86_64 (glibc); its current build stays in `build/bin/515/`. Then 5.5.1, 5.3.6 and 5.2.4.
+- **T-004** · 2026-12-11T07:57:49-08:00 · **[RESOLVED, C-019]** Output dir `build/bin/<ver>/` has no platform in it: Windows and Linux builds share `build/bin/548/`. Move to `build/<os>-<libc>_<arch>/<lua_ver>/` as in liblunar. Built and tested on Alpine musl x86_64 2026-12-11 (290/290).
+- **T-003** · 2026-12-02T21:56:19-08:00 · **[RESOLVED, C-019]** Add Lua 5.5.1 to the version list in `xmake.lua` (it ends at 5.5.0).

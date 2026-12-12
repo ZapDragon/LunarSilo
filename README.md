@@ -21,16 +21,15 @@ States never share Lua values: data is copied between them. Anything that belong
 - Interactive prompt inside a satellite
 
 ## Install / Build
-Needs [xmake](https://xmake.io) and a C compiler. Lua's source is downloaded if it's missing.
+Needs [xmake](https://xmake.io), a C compiler (on Windows MSYS2's UCRT64 GCC) and the shared Lua build rules
+(`lua.lua`; set `LUA_XMAKE_RULES` to its path if it isn't found). Lua's source is downloaded if none is given.
 ```
-xmake f --lua_version=5.4.8 --build_lua=y
-xmake
+xmake                                      # Lua 5.4
+xmake f --lua_version=5.1 && xmake         # another version, one at a time
+xmake run test
+xmake install -o <prefix>                  # <prefix>/lib/lua/<version>/lunarsilo.<so|dll>
 ```
-On Windows with MinGW, add `-p mingw` to the first command. The output is in `build/bin/548/`. To run the tests:
-```
-cd build/bin/548
-./lua ../../../tests/run.lua
-```
+The output is in `build/<os>-<libc>_<arch>/<version>/`. `xmake f --help` lists the Lua options.
 
 ## Usage
 ```lua

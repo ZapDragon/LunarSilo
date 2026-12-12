@@ -17,6 +17,7 @@
 
 <!-- One line per change, newest first: C-id · timestamp · short title. -->
 
+- [C-019](#c-019) · 2026-12-12T10:39:19-08:00 · Uses the shared xmake rules; one Lua version per build, output per platform (T-003, T-004)
 - [C-018](#c-018) · 2026-12-03T06:19:25-08:00 · Messages between running satellites (B-001)
 - [C-017](#c-017) · 2026-12-03T03:45:31-08:00 · Short method list, `set`/`get`, and `sat.lua_api`
 - [C-016](#c-016) · 2026-12-03T03:29:42-08:00 · Stack mistakes raise errors instead of damaging memory (I-014)
@@ -41,6 +42,18 @@
 
 <!-- Full story per change, newest first. Each anchored by its C-id. May cite the
      T-/I-ids it completed or resolved. -->
+
+### <a id="c-019"></a>C-019 · 2026-12-12T10:39:19-08:00
+The build uses the Lua libraries' shared xmake rules (`#ProjectManagement/xmake/lua.lua`; `LUA_XMAKE_RULES` overrides the
+path). (completes T-003, T-004)
+- Output is in `build/<os>-<libc>_<arch>/<lua_ver>/`, so platforms no longer share a folder. Old `build/bin/` folders
+  are left alone.
+- One Lua version per configure: `--lua_version=all`, comma lists, `--build_lua` and `--lua_link=static` are gone.
+  Versions other than 5.4 have not been built this way yet (T-005).
+- `xmake run test` and `xmake install` are new.
+
+Verified with Lua 5.4.8: 290/290 tests on Windows (UCRT64) and Alpine x86_64. From a Windows toolkit, a satellite loads
+liblunar and jhttp, fetches an HTTPS page and reports back through `satcom`.
 
 ### <a id="c-018"></a>C-018 · 2026-12-03T06:19:25-08:00
 Running satellites can exchange messages. Implements ROADMAP B-001. (resolves I-004)

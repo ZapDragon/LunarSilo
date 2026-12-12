@@ -43,6 +43,7 @@ luac.out
 # Build output and downloaded Lua sources
 build/
 .xmake/
+.lua/
 luaSrc/
 
 # Local-only: planning notes and machine-specific tests
