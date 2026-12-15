@@ -1,24 +1,36 @@
 # LunarSilo
 
-> Create isolated Lua states from Lua, and run them on their own OS threads.
+> Freely Create and manipulate separate Lua states from within Lua, and spawn an os-thread within them for true parallelism.
 
 ## What it is
-A C library for Lua 5.1 to 5.5. Each object it creates wraps a separate `lua_State` with its own memory and globals. You can run code in it directly or on its own thread, and copy values in and out.
+A C library for Lua 5.1 to 5.5. Each `lua_State` created is given its own memory and globals. You can run code in it directly within the main thread or start the state's own thread.
 
 ## Purpose & scope
-- Run several Lua scripts at the same time in one process.
+- Run several Lua environments and scripts at the same time in one process.
 - Keep untrusted or crash-prone scripts away from your main state's globals.
+- Spawn a new state to off-load time-sensitive scripts and pass data between any states and the master thread using IPC Interfaces.
 
-States never share Lua values: data is copied between them. Anything that belongs to the whole process is still shared, such as environment variables, the current directory and open files. C libraries loaded in several states must be thread-safe themselves.
+States never share Lua values: data is copied between them.
+Anything that belongs to the whole process, such as other C-libraries, environment variables, the current directory and open files, are still shared.
+C libraries loaded by several states must be thread-safe themselves.
+
+## Terminology
+- Lua State: `satellite`
+- Cross-State communication: `satcom`
+- Force Crash a Satellite: `detonate`
+- Clean up a finished, idle satellite: `retire`
+- Stat a Thread: `launch`
+- Collection of Satellites: `constellation`
 
 ## Features
 - One OS thread per satellite: launch, join, reset, query status
 - Copy values in and out with `set` and `get`, tables included
+- Use socket style send()/receive() to pass responses or instructions between states.
 - Messages between running satellites, and queues shared by all of them
-- Nearly all of the Lua C API, as `sat.lua_api`
+- Nearly all of the Lua C API, as `state.lua_api` is exposed for those familiar with working in the C LuaApi
 - Captured output and error logs per satellite
-- Choose which standard libraries a satellite gets
-- Interactive prompt inside a satellite
+- Choose which standard libraries a satellite gets; Every new state starts with nothing.
+- Enter an interactive RPEL prompt inside a satellite
 
 ## Install / Build
 Needs [xmake](https://xmake.io), a C compiler (on Windows MSYS2's UCRT64 GCC) and the shared Lua build rules
@@ -58,11 +70,11 @@ sat:retire()
 | Method | What it does |
 |---|---|
 | `set(path, value)`, `get(path)` | copy a global or field in or out |
+| `satcom.send(), satcom.receive()` | Pass data using a socket-style interface between running states |
 | `openlibs()`, `openlib(name)` | load standard libraries |
 | `dostring(code)`, `dofile(file)` | run code now, in the calling thread |
 | `launch(code)`, `launch(file, "file")` | run code on the satellite's own thread |
 | `join()`, `status()`, `exit_status()`, `reset()` | wait for, check, or recover the thread |
-| `send(...)`, `receive(seconds)` | messages to and from a running satellite |
 | `retire()` | close a satellite that isn't running |
 | `detonate()` | stop its thread if needed, then close it |
 | `errors()`, `error_count()`, `clear_errors()` | errors from its thread |
@@ -90,7 +102,7 @@ local jobs = silo.channel("jobs")             -- a queue any state can use by na
 jobs:send("anything")                         -- in a satellite: satcom.channel("jobs"):receive()
 ```
 
-Messages are copied, so states never share memory. They can hold anything but functions, userdata and threads, and the first value can't be `nil`. `receive()` waits, `receive(0)` only checks. It returns `nil` if there is nothing, or if the satellite has ended.
+Messages are copied, so states never share memory. They can hold anything but functions, userdata and threads, and the first value can't be `nil`. `receive()` waits, `receive(0)` only checks. It returns `nil` if there is nothing, or if the satellite has retired.
 
 [`examples/gtk_workers.lua`](examples/gtk_workers.lua) runs a GTK window in one satellite and workers in others.
 
